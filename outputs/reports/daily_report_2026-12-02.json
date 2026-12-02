@@ -1,0 +1,1367 @@
+{
+  "run_date": "2026-12-02",
+  "run_timestamp": "2026-12-02T05:24:38Z",
+  "high_severity_cves": [
+    {
+      "cve_id": "CVE-2026-124997",
+      "description": "The WP Remote Users Sync plugin for WordPress is vulnerable to Privilege Escalation via Account Takeover in versions up to, and including, 2.3.0. The `handle_notification()` function in the Password sync action resolves the target user exclusively by login string via `get_user_by('login', $data['username'])` and performs no cross-site identity attestation \u2014 such as email, numeric ID, or UUID mapping \u2014 and no role parity check before passing the peer-supplied password to `wp_set_password()`, meaning a signed low-privilege password-reset event is blindly applied to any higher-privileged local account that shares the same login name. This makes it possible for authenticated attackers with Subscriber-level access on the source site to overwrite the password hash of an Administrator account on the target peer site that shares the attacker's `user_login`, then authenticate as that Administrator to gain full administrative control of the target site. Exploitation requires both sites to be intentionally configured as trusted peers with the Password sync direction enabled, public Subscriber registration open on the source site, and an Administrator account on the target site sharing the exact `user_login` of the attacker's Subscriber account on the source site. Successful exploitation gives the attacker control of a distinct, already-privileged Administrator account; it does not promote the attacker's original account.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T06:17:23.540"
+    },
+    {
+      "cve_id": "CVE-2026-130037",
+      "description": "The Hippoo Mobile App for WooCommerce plugin for WordPress is vulnerable to Privilege Escalation via Account Takeover in all versions up to, and including, 1.13.0. This is due to `hippoo_rest_re_register_external_routes()` re-registering every non-Hippoo REST route \u2014 including the core `/wp/v2/users` endpoint \u2014 under the plugin's own `/wc-hippoo/v1/ext` namespace while replacing each route's original `permission_callback` with `'__return_true'` via `hippoo_permissions_override_extension_permission_callback()`, which discards all original capability checks whenever the current user's role has 'Access extensions' enabled and an empty per-role extension allowlist. This makes it possible for authenticated attackers with Subscriber-level access and above to send a single authenticated PUT request to `/wp-json/wc-hippoo/v1/ext/wp/v2/users/1` with a new password, which `WP_REST_Users_Controller::update_item()` accepts and persists without any capability check, allowing the attacker to take over the administrator account and obtain full Administrator capabilities including `manage_options`, `edit_plugins`, and `promote_users`. The vulnerable condition \u2014 an empty per-role extension allowlist \u2014 is the natural default state when a site administrator enables 'Access extensions' in Hippoo's Role & permissions tab without selecting specific extension slugs, meaning this is exploitable in typical plugin configurations rather than only specially crafted ones. Successful exploitation gives the attacker control of a distinct, already-privileged Administrator account; it does not promote the attacker's original account.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T06:17:23.707"
+    },
+    {
+      "cve_id": "CVE-2026-131579",
+      "description": "The Hippoo Mobile App for WooCommerce plugin for WordPress is vulnerable to Missing Authorization via the `wc-hippoo/v1/ext/wp/v2/settings` REST endpoint in all versions up to, and including, 1.13.0. This is due to the `hippoo_rest_re_register_external_routes()` function copying every non-Hippoo REST route \u2014 including WordPress core routes such as `/wp/v2/settings`, `/wp/v2/users`, `/wp/v2/plugins`, and `/wp/v2/themes` \u2014 into the `wc-hippoo/v1/ext/` namespace and replacing each route's `permission_callback` with `__return_true` via the `hippoo_extension_permission_check` filter whenever the requesting role has `access_extensions` enabled and the extensions allowlist is empty, without re-applying the original core route's capability requirement. This makes it possible for authenticated attackers with subscriber-level access and above to modify arbitrary `manage_options`-gated site options \u2014 including `blogname`, `blogdescription`, and any other setting exposed by the WordPress core REST Settings controller \u2014 effectively granting administrator-equivalent control over all core REST endpoints mirrored into the plugin's namespace. Exploitation requires that an administrator has configured the attacker's role in the Hippoo Role & Permissions screen with both \"Enable access\" and \"Access extensions\" enabled, and that the \"Limit to selected extensions\" allowlist is empty, which is the default state on sites without any Hippoo extension plugins installed.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T06:17:23.877"
+    },
+    {
+      "cve_id": "CVE-2026-135625",
+      "description": "The Simple Download Monitor plugin for WordPress is vulnerable to Path Traversal in all versions up to, and including, 4.1.5 via the `sdm_upload` parameter. The vulnerability exists because `SDM_Utils_File_System_Related::get_uploaded_file_path_from_url()` strips a fixed number of characters from the stored download URL without verifying the URL begins with the expected `$wp_content_url` prefix, performs no post-`realpath()` containment check to confirm the resolved path stays within the sdm-uploads directory, and relies on `SDM_File_Protection_Handler::contains_protected_dirname()` \u2014 a substring regex that matches `uploads/sdm-uploads` anywhere in the URL rather than enforcing a structural prefix \u2014 while `esc_url_raw()` on the save path leaves `../` sequences intact. This makes it possible for authenticated attackers with Administrator-level access (or lower, if the site owner has reduced the plugin's \"Admin Dashboard Access Permission\" setting) to store a crafted traversal URL in an sdm_downloads post's `sdm_upload` field, enabling any unauthenticated visitor to subsequently stream non-PHP server files outside the uploads directory \u2014 including `.bak`, `.log`, `.sql`, `.sqlite`, `.conf`, `.ini`, `.inc`, and `.zip` files such as wp-config.php backups, database dumps, and debug logs \u2014 via a single GET request to `/?sdm_process_download=1&download_id=N`. PHP, CGI, and executable file extensions are blocked by the plugin's extension blocklist, but that blocklist does not cover the file types listed above, and no authentication or capability check is enforced at the download-streaming endpoint.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T06:17:26.323"
+    },
+    {
+      "cve_id": "CVE-2026-140448",
+      "description": "Improper path matching in Snowflake CLI & Snowflake CLI labs versions prior to 3.33.0 caused the snow stage execute and snow git execute commands to select files by raw string prefix rather than by directory boundary. When a directory path was given without a trailing slash, files in sibling locations whose names began with the same characters were also selected and executed. An attacker who can write files to a sibling location of a stage directory that a victim executes can cause Snowflake CLI & Snowflake CLI labs to execute attacker-controlled SQL or Python files in the context of the victim's Snowflake session and active role. Successful exploitation requires write access to a stage, or to the cloud storage location backing an external stage, that is shared with a more privileged user or automation, and requires the victim to run snow stage execute or snow git execute against a directory path in that stage. Impact is limited by the privileges held by the configured Snowflake role at execution time. The fix is available in Snowflake CLI & Snowflake CLI labs version 3.33.0, which also addresses several additional security findings. Users must manually upgrade.",
+      "cvss_score": 8.0,
+      "published_date": "2026-12-01T06:17:51.290"
+    },
+    {
+      "cve_id": "CVE-2026-130470",
+      "description": "A cryptographic weakness exists in Foxit PDF Editor/Reader\u2019s AES-256 file encryption implementation. Encryption keys are derived from predictable data rather than generated using a cryptographically secure random source, significantly reducing their effective entropy and potentially allowing attackers to recover the keys offline and decrypt protected documents without the associated password.",
+      "cvss_score": 7.7,
+      "published_date": "2026-12-01T07:17:15.780"
+    },
+    {
+      "cve_id": "CVE-2026-130473",
+      "description": "A path hijacking vulnerability exists in the Foxit PDF Editor/Reader\u2019s startup process because it invokes a system utility without using an absolute path. An attacker may exploit the user-controlled command search path to execute arbitrary code with the victim\u2019s privileges.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T07:17:16.047"
+    },
+    {
+      "cve_id": "CVE-2026-135621",
+      "description": "The WP Express Checkout plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'wpec_data' (and 'data') parameters in versions up to, and including, 2.5.5 This is due to insufficient input sanitization and output escaping on the order item name, which is accepted from an unauthenticated AJAX request (wpec_process_empty_payment / wpec_pp_capture_order), persisted as an order item via $order->add_item() into post meta, and later rendered unescaped by Order_Tags_Html::download_link() through a sprintf() call that lands the value directly in an HTML body context used by the [wpec_ty field=download_link] / [wpec_ty_downloads] shortcodes on the thank-you page. This makes it possible for unauthenticated attackers to inject arbitrary web scripts in pages that will execute whenever a user accesses the crafted thank-you URL.",
+      "cvss_score": 7.2,
+      "published_date": "2026-12-01T07:17:16.597"
+    },
+    {
+      "cve_id": "CVE-2026-140128",
+      "description": "A flaw has been found in Baison E3 Omni-Channel Retail Platform up to 2.5.1. Affected is an unknown function of the component KHATTACH Controller. Executing a manipulation of the argument retObjs can lead to sql injection. It is possible to launch the attack remotely. The exploit has been published and may be used. The vendor was contacted early about this disclosure but did not respond in any way.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T07:17:17.330"
+    },
+    {
+      "cve_id": "CVE-2026-140129",
+      "description": "A vulnerability was detected in Tenda CP3 31.1.9.91. The impacted element is an unknown function of the component RTSP Service. The manipulation results in resource consumption. The attack may be performed from remote. The exploit is now public and may be used.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T07:17:17.587"
+    },
+    {
+      "cve_id": "CVE-2026-95792",
+      "description": "A potential security vulnerability identified with HPE IceWall MFA products could be exploited allow improper authentication.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T07:17:19.000"
+    },
+    {
+      "cve_id": "CVE-2026-125615",
+      "description": "Movable Type contains an OS command injection vulnerability. Arbitrary OS commands may be executed by sending a specially crafted request to mt-wizard.cgi.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T08:17:13.447"
+    },
+    {
+      "cve_id": "CVE-2026-140133",
+      "description": "A vulnerability was determined in mcp-use up to 1.7.1. Affected by this vulnerability is the function _build_namespace of the file libraries/python/mcp_use/client/code_executor.py of the component CodeExecutor. Executing a manipulation of the argument code can lead to code injection. The attack can be launched remotely. The project maintainer explains, that the built-in Python sandbox executor is not meant for production use and users should rely on external sandbox providers.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T08:17:13.800"
+    },
+    {
+      "cve_id": "CVE-2026-140255",
+      "description": "A vulnerability has been found in code-projects POS Pharmacy System 1.0. The impacted element is an unknown function of the file login.php. The manipulation of the argument username/password leads to sql injection. It is possible to initiate the attack remotely. The exploit has been disclosed to the public and may be used.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T08:17:14.173"
+    },
+    {
+      "cve_id": "CVE-2026-104616",
+      "description": "Missing authentication when copying\u00a0Secrets and ConfigMaps listed in a Bundle's downstreamResources could be used by local attackers in SUSE Rancher Fleet 0.14.0 up to 0.14.12, 0.15.0 up to 0.15.8, 0.16.0 up to 0.16.3 and 0.17 to gain privileges in other tentants on the same system.",
+      "cvss_score": 7.7,
+      "published_date": "2026-12-01T09:17:37.357"
+    },
+    {
+      "cve_id": "CVE-2026-118964",
+      "description": "An unauthenticated remote attacker could bypass the need of knowing the username by passing * character as username and by guessing one of the passwords used by any of the accounts in the system. In worst case an attacker could guess a high privileged account password.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T09:17:38.600"
+    },
+    {
+      "cve_id": "CVE-2026-129107",
+      "description": "An unauthenticated remote attacker can obtain hard-coded credentials from exported device data and leverage them to gain administrative access to the affected device.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T09:17:39.220"
+    },
+    {
+      "cve_id": "CVE-2026-140256",
+      "description": "A vulnerability was found in Pharmacy POS Pharmacy System 1.0. This affects the function pq of the file main/deletecustomer.php. The manipulation of the argument ID results in missing authorization. It is possible to launch the attack remotely. The exploit has been made public and could be used.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T09:17:39.357"
+    },
+    {
+      "cve_id": "CVE-2026-140257",
+      "description": "A vulnerability was determined in Campcodes Online Hotel Reservation System 1.0. This impacts an unknown function of the file admin/edit_query_room.php of the component Admin Panel. This manipulation of the argument room_type/price causes missing authorization. The attack can be initiated remotely. The exploit has been publicly disclosed and may be utilized.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T09:17:39.557"
+    },
+    {
+      "cve_id": "CVE-2026-134135",
+      "description": "Deserialization of untrusted data vulnerability in Apache TinkerPop: gremlin-server, creating the potential for authenticated users to escalate privileges and execute arbitrary code.\n\n\n\nThis issue affects Apache TinkerPop: gremlin-server: before 3.7.7, from 3.8.0 before 3.8.2.\n\n\n\nUsers are recommended to upgrade to version 3.7.7 or 3.8.2, which fixes the issue.",
+      "cvss_score": 8.8,
+      "published_date": "2026-12-01T11:18:52.930"
+    },
+    {
+      "cve_id": "CVE-2026-140262",
+      "description": "A weakness has been identified in ngzxing IntellectKindergarten_Managamenet_System up to e01c2d383d08e78a4b96a923d6e7952f16829210. Affected by this issue is some unknown functionality of the file forgetPasswordProcess.php. Executing a manipulation of the argument email can lead to sql injection. The attack may be launched remotely. The exploit has been made available to the public and could be used for attacks. This product operates on a rolling release basis, ensuring continuous delivery. Consequently, there are no version details for either affected or updated releases.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T11:18:56.017"
+    },
+    {
+      "cve_id": "CVE-2026-140263",
+      "description": "A security vulnerability has been detected in TOTOLINK X6000R 9.4.0cu.1640_B20260528. This affects the function sub_4151C0 of the file cstecgi.cgi of the component shttpd. The manipulation of the argument action leads to missing authentication. Remote exploitation of the attack is possible. The exploit has been disclosed publicly and may be used.",
+      "cvss_score": 10.0,
+      "published_date": "2026-12-01T11:18:56.213"
+    },
+    {
+      "cve_id": "CVE-2026-141091",
+      "description": "Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection') vulnerability in GiveWP Seamless Donations allows Blind SQL Injection.\n\nThis issue affects Seamless Donations: from n/a through 5.3.",
+      "cvss_score": 9.3,
+      "published_date": "2026-12-01T11:18:57.780"
+    },
+    {
+      "cve_id": "CVE-2026-74249",
+      "description": "Allocation of resources without limits or throttling vulnerability in Apache TinkerPop, which could be utilized in a DoS attack.\n\n\n\nThis issue affects GraphBinary serialization in gremlin-core: through 3.7.6, from 3.8.0 through 3.8.1.\n\n\n\nUsers are recommended to upgrade to version 3.7.7 or 3.8.2, which fixes the issue.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T11:18:57.967"
+    },
+    {
+      "cve_id": "CVE-2026-107132",
+      "description": "A command injection vulnerability exists in the device's SFTP functionality. Under certain conditions, a user with Service-level privileges may be able to execute arbitrary operating system commands through insufficient validation of configuration parameters. Successful exploitation can result in execution of commands with elevated privileges and may lead to full compromise of the affected device.",
+      "cvss_score": 7.2,
+      "published_date": "2026-12-01T12:17:27.027"
+    },
+    {
+      "cve_id": "CVE-2026-107133",
+      "description": "A command injection vulnerability exists in the device's firmware update upload handler where commands embedded into the filename are executed by shell-invoked helpers. By crafting a filename that performs a two-stage fetch-and-execute, an attacker with Service-level access can deliver and run an arbitrary script on the device, allowing persistent root access by appending an SSH public key to the device's authorized keys store.",
+      "cvss_score": 7.2,
+      "published_date": "2026-12-01T12:17:27.153"
+    },
+    {
+      "cve_id": "CVE-2026-140577",
+      "description": "A vulnerability was identified in Anurag-cod4fun Voting-System up to 40d49f5728c5936dd5bef9c91ba76a0c67b395f6. This vulnerability affects the function Login of the file login/login.php. The manipulation of the argument email leads to sql injection. The attack may be initiated remotely. The exploit is publicly available and might be used. This product uses a rolling release model to deliver continuous updates. As a result, specific version information for affected or updated releases is not available. The identifier of the patch is 512281238ddbd93b72a8e6b8282ea50fb20123bc. Applying a patch is the recommended action to fix this issue. The vendor was contacted early, responded in a very professional manner and quickly released a fixed version of the affected product.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T12:17:32.673"
+    },
+    {
+      "cve_id": "CVE-2026-140578",
+      "description": "A security flaw has been discovered in Anurag-cod4fun Voting-System up to 40d49f5728c5936dd5bef9c91ba76a0c67b395f6. This issue affects some unknown processing of the file login/adminlogin.php. The manipulation of the argument Password results in sql injection. The attack may be launched remotely. The exploit has been released to the public and may be used for attacks. This product operates on a rolling release basis, ensuring continuous delivery. Consequently, there are no version details for either affected or updated releases. The patch is identified as 512281238ddbd93b72a8e6b8282ea50fb20123bc. It is best practice to apply a patch to resolve this issue. The vendor was contacted early, responded in a very professional manner and quickly released a fixed version of the affected product.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T12:17:32.883"
+    },
+    {
+      "cve_id": "CVE-2026-140880",
+      "description": "The fix for CVE-2026-91012, released in Apache Karaf 4.4.12, restricts the file a new configuration is written to so that it stays inside\u00a0${karaf.etc}. This is not sufficient, because files reserved to the\u00a0admin\u00a0role, such as\u00a0etc/users.properties\u00a0and the JMX and command ACL files, are also located in\u00a0${karaf.etc}.\n\n\nConfigRepositoryImpl, which backs the config MBean and the\u00a0config:*\u00a0shell commands, still derives the target file from caller-supplied input such as the\u00a0felix.fileinstall.filename\u00a0property. The shipped ACLs select the required role from the configuration PID, not from the file that is written. An authenticated user with the\u00a0manager\u00a0role can therefore use a PID they are allowed to edit to overwrite a reserved file, and gain the\u00a0admin\u00a0role.\n\n\n\n\nUsers are recommended to upgrade to version 4.4.13 or 4.5.0, which fix the issue. A new configuration can now only be written to a file named after its own PID or factory PID, with a configuration file extension.\n\nMitigationUsers who cannot upgrade should grant the\u00a0manager\u00a0role only to users trusted as much as admins. They can also require the\u00a0admin\u00a0role for\u00a0edit,\u00a0update\u00a0and\u00a0property-*\u00a0in\u00a0etc/org.apache.karaf.command.acl.config.cfg, and for\u00a0create,\u00a0update,\u00a0setProperty,\u00a0appendProperty\u00a0and\u00a0deleteProperty\u00a0in\u00a0etc/jmx.acl.org.apache.karaf.config.cfg.",
+      "cvss_score": 8.8,
+      "published_date": "2026-12-01T12:17:33.087"
+    },
+    {
+      "cve_id": "CVE-2026-141173",
+      "description": "A command injection vulnerability exists in the device's snapshot processing mechanism. Under specific runtime conditions and feature configurations, an attacker may be able to execute unintended commands. Successful exploitation requires either privileged access to modify the device configuration or a pre-existing vulnerable configuration.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T12:17:33.360"
+    },
+    {
+      "cve_id": "CVE-2026-59110",
+      "description": "The built-in FTP auto-update feature in WinLats 3.04 (winlats.exe) by SIA Assako Smart retrieves a replacement archive (WINLATS.ARJ) over cleartext, unauthenticated FTP from a hardcoded host (www.assako.lv) using hardcoded credentials, extracts it with ARJ E -y, and installs the contained winlats.exe with no code-signing, hash, or integrity verification. Because the update domain assako.lv was unregistered at disclosure, a remote unauthenticated attacker who registers it (or performs MITM on the cleartext channel) can serve an attacker-controlled executable, yielding arbitrary code execution as the local user when a user initiates the in-app update.",
+      "cvss_score": 8.8,
+      "published_date": "2026-12-01T12:17:34.327"
+    },
+    {
+      "cve_id": "CVE-2026-81075",
+      "description": "Dell Secure Connect Gateway - Virtual Edition, versions prior to 5.36.00.16, contains a Server-Side Request Forgery (SSRF) vulnerability. A low privileged local attacker could potentially exploit this vulnerability, leading to Server-side request forgery.",
+      "cvss_score": 7.1,
+      "published_date": "2026-12-01T12:17:35.090"
+    },
+    {
+      "cve_id": "CVE-2026-81077",
+      "description": "Dell Secure Connect Gateway - Virtual Edition, versions prior to 5.36.00.16, contains an Incorrect Authorization vulnerability. An unauthenticated local attacker could potentially exploit this vulnerability, leading to Unauthorized access.",
+      "cvss_score": 7.7,
+      "published_date": "2026-12-01T12:17:35.340"
+    },
+    {
+      "cve_id": "CVE-2026-81079",
+      "description": "Dell Secure Connect Gateway - Virtual Edition, versions prior to 5.36.00.16, contains an Improper Neutralization of CRLF Sequences in HTTP Headers ('HTTP Request/Response Splitting') vulnerability. A low privileged local attacker could potentially exploit this vulnerability, leading to Unauthorized access.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T12:17:35.587"
+    },
+    {
+      "cve_id": "CVE-2026-108043",
+      "description": "An unauthenticated remote attacker who controls the server responses (e.g. through a man-in-the-middle position or a compromised server) can inject arbitrary OpenVPN options into the command line of openvpn.exe and write server-controlled files to arbitrary paths, which leads to code execution in the context of the logged-in user.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T13:17:10.470"
+    },
+    {
+      "cve_id": "CVE-2026-108044",
+      "description": "An unauthenticated remote attacker can use the routing service of the VPN client, which runs with elevated privileges, to modify the Windows routing table. The route validation is ineffective, which allows redirection of network traffic.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T13:17:10.617"
+    },
+    {
+      "cve_id": "CVE-2026-108045",
+      "description": "An authenticated local attacker with low privileges can use the routing service of the legacy VPN client, which runs with elevated privileges and performs no authorization or route validation, to modify the Windows routing table. This allows redirection of network traffic.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T13:17:10.757"
+    },
+    {
+      "cve_id": "CVE-2026-140585",
+      "description": "A weakness has been identified in Anurag-cod4fun Voting-System up to 40d49f5728c5936dd5bef9c91ba76a0c67b395f6. Impacted is an unknown function of the file Dashboard/candidates.php of the component Dashboard. This manipulation of the argument img causes unrestricted upload. Remote exploitation of the attack is possible. The exploit has been made available to the public and could be used for attacks. This product follows a rolling release approach for continuous delivery, so version details for affected or updated releases are not provided. Patch name: 512281238ddbd93b72a8e6b8282ea50fb20123bc. It is recommended to apply a patch to fix this issue. The vendor was contacted early, responded in a very professional manner and quickly released a fixed version of the affected product.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T13:17:15.203"
+    },
+    {
+      "cve_id": "CVE-2026-100961",
+      "description": "NVIDIA NVTabular contains a vulnerability where a remote attacker could cause deserialization of untrusted data. A successful exploit of this vulnerability might lead to code execution, escalation of privileges and denial of service.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T14:18:04.360"
+    },
+    {
+      "cve_id": "CVE-2026-140587",
+      "description": "A vulnerability was detected in SourceCodester Drug Recommendation System 1.0. The impacted element is an unknown function of the file Admin/add_user.php of the component User Management. Performing a manipulation of the argument txtpassword results in sql injection. The attack is possible to be carried out remotely. The exploit is now public and may be used.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T14:18:22.070"
+    },
+    {
+      "cve_id": "CVE-2026-88911",
+      "description": "A maliciously crafted F3D file containing a malformed Softimage PIC decal texture, when opened in the Autodesk Fusion desktop application, can trigger a Heap-Based Overflow vulnerability. A malicious actor may leverage this vulnerability to execute arbitrary code in the context of the current process.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T14:18:23.107"
+    },
+    {
+      "cve_id": "CVE-2026-88913",
+      "description": "A maliciously crafted F3D file, when opened in the Autodesk Fusion desktop application and processed during B-rep geometry restoration, can trigger a Heap-Based Overflow vulnerability. A malicious actor may leverage this vulnerability to execute arbitrary code in the context of the current process.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T14:18:23.260"
+    },
+    {
+      "cve_id": "CVE-2026-135490",
+      "description": "XenForo before 2.3.14 contains a stored SQL injection vulnerability in the trending-content weights option that allows administrators with only the option permission to execute arbitrary SQL. The weights are stored as strings, bounded only by a browser-side number input, and interpolated without numeric casting or parameterization into the SUM() expression of the trending-content recompute query, so a crafted weight submitted directly is executed against the forum database when the recompute job runs. This is fixed in XenForo 2.3.14 and in the 2.3.0 through 2.3.13 (2026.11) security releases.",
+      "cvss_score": 7.2,
+      "published_date": "2026-12-01T15:17:50.113"
+    },
+    {
+      "cve_id": "CVE-2026-140348",
+      "description": "PraisonAI before 0.3.155 contains an authentication bypass vulnerability that allows unauthenticated attackers to access protected handlers by requesting unprefixed routes. AuthEnforcementMiddleware only checks paths under /api/, so attackers can call /agents, /teams, /sessions and /run to read configuration, create sessions and execute agents.",
+      "cvss_score": 9.1,
+      "published_date": "2026-12-01T15:17:56.163"
+    },
+    {
+      "cve_id": "CVE-2026-140365",
+      "description": "ARTEX 0.4.0 before 0.5.1 lacks rate limiting, lockout, or backoff on POST /api/auth/login and accepts 8-character admin passwords. Remote unauthenticated attackers can make unlimited password guesses against the network-exposed admin account to take over tasks, files, stored LLM API keys, and credentials.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T15:17:59.417"
+    },
+    {
+      "cve_id": "CVE-2026-140383",
+      "description": "phpMyFAQ from 4.2.0-alpha before 4.2.0-RC.2 contains an authentication bypass vulnerability in PasswordResetTokenService that signs reset tokens using the stored password hash as HMAC key. Attackers who read a password hash via data backups, SQL injection, or database dumps can forge reset tokens offline to take over accounts including the super admin.",
+      "cvss_score": 7.2,
+      "published_date": "2026-12-01T15:18:02.770"
+    },
+    {
+      "cve_id": "CVE-2026-140385",
+      "description": "phpMyFAQ from 4.1.7 before 4.1.12 contains an authentication bypass vulnerability that allows attackers holding a prior valid WebAuthn assertion to replay it by matching only an unsigned challenge field. Attackers can request a fresh challenge via /api/webauthn/prepare-login and set the unsigned clientData.challenge to it while reusing the signed clientDataJSON, obtaining a new login session.",
+      "cvss_score": 7.4,
+      "published_date": "2026-12-01T15:18:03.123"
+    },
+    {
+      "cve_id": "CVE-2026-140388",
+      "description": "phpMyFAQ before 4.1.12 contains a stored cross-site scripting vulnerability that allows delegated admins with the CONFIGURATION_EDIT right to inject scripts via the layout.customCss setting. Attackers can submit a payload closing the style block through the admin configuration API, executing JavaScript in every public visitor's browser, including SuperAdmins, enabling session hijacking.",
+      "cvss_score": 7.7,
+      "published_date": "2026-12-01T15:18:03.617"
+    },
+    {
+      "cve_id": "CVE-2026-140389",
+      "description": "phpMyFAQ 4.1.11 does not invalidate a user's previously issued pmf-remember-me cookie when the password is changed via self-service change, administrator change, or forgot-password reset. Attackers holding a stolen pre-change remember-me cookie can continue to log in as the victim for up to the cookie's two-week lifetime.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T15:18:03.780"
+    },
+    {
+      "cve_id": "CVE-2026-140395",
+      "description": "Hugo from 0.56.0 before 0.170.0 contains a path traversal vulnerability that allows malicious themes or modules to read arbitrary build host files by supplying '..' segments in _vendor/modules.txt import paths. Attackers can make Hugo treat any directory as a module root and use readFile or static mounts to publish secrets, credentials, and system files in the generated site.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T15:18:04.800"
+    },
+    {
+      "cve_id": "CVE-2026-140406",
+      "description": "Ghost from 1.0.0-alpha.8 before 6.76.0 contains a brute-force protection bypass that lets unauthenticated attackers exceed configured attempt limits via concurrent requests. Attackers can make excess staff sign-in, 2FA verification code, member sign-in email, and private site access attempts to guess credentials or verification codes.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T15:18:06.610"
+    },
+    {
+      "cve_id": "CVE-2026-140407",
+      "description": "ZITADEL 4.0.0 before 4.20.3 contains an authentication bypass vulnerability in the hosted Login V1 UI that allows authenticated attackers to obtain OIDC tokens for other users. Attackers who sign in with their own account and know a victim's login name can redeem unbound authorization codes to receive the victim's tokens, inheriting their roles and administrative permissions.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T15:18:06.770"
+    },
+    {
+      "cve_id": "CVE-2026-140409",
+      "description": "ZITADEL from 4.0.0 before 4.20.3 contains a missing authentication vulnerability in Login V2 that allows unauthenticated attackers to invoke internal server functions running with the Login V2 service account. Attackers knowing a user ID can trigger invite or verification emails with attacker-controlled links to capture codes and take over accounts lacking authentication methods.",
+      "cvss_score": 7.4,
+      "published_date": "2026-12-01T15:18:07.103"
+    },
+    {
+      "cve_id": "CVE-2026-140412",
+      "description": "ZITADEL 4.0.0 before 4.20.3 completes OIDC and SAML authorization requests without requiring a login client holding session.link to verify the session, allowing completion with unauthenticated sessions. Unauthenticated attackers knowing a victim's login name can obtain tokens via Login V2, and authenticated users can spoof x-zitadel-login-client on CreateCallback and CreateResponse, enabling account takeover.",
+      "cvss_score": 7.4,
+      "published_date": "2026-12-01T15:18:07.587"
+    },
+    {
+      "cve_id": "CVE-2026-140413",
+      "description": "ZITADEL from 4.0.0 before 4.20.3 contains an authentication bypass vulnerability that allows attackers with a known user password to sign in despite organization policies disabling local authentication. Attackers can submit password checks through Login V2 or the Session API CreateSession and SetSession methods to bypass external identity provider MFA, conditional access, and offboarding controls.",
+      "cvss_score": 7.1,
+      "published_date": "2026-12-01T15:18:07.750"
+    },
+    {
+      "cve_id": "CVE-2026-140422",
+      "description": "ARTEX 0.4.0 before 0.5.0 contains an authentication bypass vulnerability that allows unauthenticated remote attackers to claim the admin account by calling the first-run /api/auth/init endpoint without a setup token. Attackers can set the admin password on uninitialized instances exposed on port 8787 to control tasks, findings, uploaded files, stored LLM API keys, and task credentials.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T15:18:09.283"
+    },
+    {
+      "cve_id": "CVE-2026-141281",
+      "description": "When publishing to WordPress, Postiz sends the post to the site's REST API with the user name and application password stored for the channel, at a path built from the post type chosen in the editor. The server took that value from the post's settings without encoding it or checking it against the site's post types, so the caller controlled the route, further path segments and the query string.\n\nAny member who can create posts for the channel, as well as a holder of the organization's API key, an approved app or the MCP tools, could therefore send authenticated requests to other routes of the site, such as the one that creates users. The application password is not otherwise shown to members. Only channels of the caller's own organization are affected.",
+      "cvss_score": 8.5,
+      "published_date": "2026-12-01T15:18:09.600"
+    },
+    {
+      "cve_id": "CVE-2026-141283",
+      "description": "When a person signs up with a social provider, Postiz redeems the authorization code with its own client credentials and hands the browser a provider token, which the sign-up form sends back to complete registration. The login and registration endpoints accepted any provider access token in that field and only asked the provider whose token it was, without checking which application it had been issued to.\n\nAn access token that the same provider issued to a different application for the same person was therefore enough to open that person's Postiz session, with all of their organizations, channels and the organization API key. The same token sent to the registration endpoint for a person without an account created an account tied to their provider identity, which their later genuine sign-ins would land in. Accounts that sign in with e-mail and password, and Apple sign-in, are not affected.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T15:18:09.740"
+    },
+    {
+      "cve_id": "CVE-2026-141291",
+      "description": "When a sign-in or registration request failed, Postiz sent the error message back as the response body with the default HTML content type. One of those messages included the requested authentication provider name exactly as it was sent, and both endpoints accepted cross-site form submissions, so a page on any site could post a provider name containing markup and have the browser render the answer as a document on the API origin.\n\nOther errors returned by the same endpoints can also quote request data, so the issue was not limited to the provider name. The script runs with the member's session on that origin and can call any dashboard route the member may use.",
+      "cvss_score": 8.2,
+      "published_date": "2026-12-01T15:18:10.267"
+    },
+    {
+      "cve_id": "CVE-2026-141294",
+      "description": "Postiz sanitizes post content when it is saved and again when the public preview page renders it, keeping only an allowlist of tags and attributes. The sanitizer still let every data and aria attribute through, whatever its name or value. The preview page includes a tooltip component that renders the HTML found in the data-tooltip-html attribute of any element in the page that refers to it.\n\nA post containing an element with those tooltip attributes was therefore stored and rendered unchanged, and when a visitor moved the mouse over it, the tooltip inserted the attribute's markup into the page as live HTML. The script runs on the application's origin with the visitor's session.",
+      "cvss_score": 7.6,
+      "published_date": "2026-12-01T15:18:10.393"
+    },
+    {
+      "cve_id": "CVE-2026-104015",
+      "description": "In jackson-dataformat-avro, decodeBytes() in both the default native decoder (JacksonAvroParserImpl) and the Apache-decoder variant (ApacheAvroParserImpl) allocates a byte[] directly from the attacker-controlled length prefix of an Avro bytes value, without checking it against the remaining input or any limit. A payload of about 5 bytes can force an allocation of up to about 2 GB before any data is read, causing an OutOfMemoryError and denial of service. Decimal fields decoded through decodeBytesDecimal are affected the same way. This affects com.fasterxml.jackson.dataformat:jackson-dataformat-avro 2.9.0 through 2.18.11, 2.19.0 through 2.21.7 and 2.22.0 through 2.22.3, and tools.jackson.dataformat:jackson-dataformat-avro 3.0.0 through 3.1.7 and 3.2.0 through 3.2.3. It is fixed in 2.18.12, 2.21.8, 2.22.4, 3.1.8 and 3.2.4.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T16:18:06.827"
+    },
+    {
+      "cve_id": "CVE-2026-104017",
+      "description": "In jackson-dataformat-protobuf, ProtobufParser._finishBytes() allocates a byte[] from the attacker-controlled length prefix of a length-delimited bytes field before reading the body, without checking the length against the remaining input or the enclosing message. A message of about 6 bytes can force an allocation of about 2 GB, causing an OutOfMemoryError that escapes the parser and crashes the request thread (denial of service). This affects com.fasterxml.jackson.dataformat:jackson-dataformat-protobuf 2.8.0 through 2.18.11, 2.19.0 through 2.21.7 and 2.22.0 through 2.22.3, and tools.jackson.dataformat:jackson-dataformat-protobuf 3.0.0 through 3.1.7 and 3.2.0 through 3.2.3. It is fixed in 2.18.12, 2.21.8, 2.22.4, 3.1.8 and 3.2.4.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T16:18:06.983"
+    },
+    {
+      "cve_id": "CVE-2026-135485",
+      "description": "Comodo Internet Security through 13.0.0.8190 with Cleaning Essentials or Kill Switch installed contains a local privilege escalation vulnerability in the ccekrnl.sys kernel driver (all versions before 13.0.1.8194, shipped as ccekrnl.dat), which creates the \\Device\\CCEKrnl device without a security descriptor and exposes IOCTL 0x22e01f, which calls ZwOpenProcess from kernel mode with a caller-supplied process ID and access mask and returns the handle to the caller. Any authenticated local user can open the device and obtain a PROCESS_ALL_ACCESS handle to any process, bypassing all access checks including Protected Process Light. An attacker can use the returned handle to terminate any process on the system, including PPL-protected security software such as antivirus and EDR agents, by calling NtTerminateProcess. The same handle also enables full privilege escalation to SYSTEM, for example through parent process spoofing. The vulnerability is fixed in Comodo Internet Security 13.0.1.8194 (ccekrnl.sys 13.0.1.8194). The affected component was also shipped in Xcitium Client Security, from which it was removed by November 5, 2026, and the signed vulnerable driver can be loaded on other Windows hosts.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T16:18:15.200"
+    },
+    {
+      "cve_id": "CVE-2026-140424",
+      "description": "markdownify-mcp before 1.2.0 contains a path traversal vulnerability in isWithinDirectory() that allows attackers to bypass MD_ALLOWED_PATHS and MD_SHARE_DIR restrictions. Attackers invoking local-file conversion tools directly or via prompt injection can target sibling directories sharing an allowed prefix to read files outside the allowlist.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T16:18:21.130"
+    },
+    {
+      "cve_id": "CVE-2026-140425",
+      "description": "Hermes Agent 0.16.0 before 0.22.7 contains a permissive CORS and WebSocket origin check that lets other local-port pages steal the dashboard session token. Attacker content on another localhost port reads the token from GET /, opens /api/ws, calls shell.exec to run OS commands, and reads files via /api/files/download.",
+      "cvss_score": 7.0,
+      "published_date": "2026-12-01T16:18:21.290"
+    },
+    {
+      "cve_id": "CVE-2026-140427",
+      "description": "Durable Workflow 2.0.0-alpha.1 before 2.46.1 contains a missing authorization vulnerability that allows worker API callers to act on tasks leased by other workers by supplying only a task id. Attackers can use task ids exposed through the poll endpoint to complete, fail, or heartbeat another worker's task, injecting their own commands into workflow runs or hijacking leases.",
+      "cvss_score": 7.1,
+      "published_date": "2026-12-01T16:18:21.603"
+    },
+    {
+      "cve_id": "CVE-2026-141311",
+      "description": "Zr.Admin.NET before 4.0.0 contains a path traversal vulnerability that allows any authenticated user to write files outside the upload directory by supplying crafted fileName and fileDir parameters to /common/UploadFile. Attackers can use parent-directory segments or rooted paths to write or overwrite files anywhere the process can write, including the static web root.",
+      "cvss_score": 7.1,
+      "published_date": "2026-12-01T16:18:22.767"
+    },
+    {
+      "cve_id": "CVE-2026-141324",
+      "description": "Taskosaur before 0.1.3 contains a missing authorization vulnerability in ProjectInboxController that allows any registered user to access other projects' inboxes because only JwtAuthGuard is applied without project membership checks. Attackers can read IMAP and SMTP settings including encrypted passwords, read synced inbound email, overwrite inbox account settings, and convert messages into tasks in projects they do not belong to.",
+      "cvss_score": 7.6,
+      "published_date": "2026-12-01T16:18:25.030"
+    },
+    {
+      "cve_id": "CVE-2026-141327",
+      "description": "AgileConfig before 1.13.4 contains a broken access control vulnerability in PermissionCheckAttribute that allows non-admin users to act on unauthorized applications by supplying their identifiers. Attackers with configuration permissions for one application can search, add, edit and delete another application's configuration entries, exposing stored secrets such as connection strings.",
+      "cvss_score": 8.3,
+      "published_date": "2026-12-01T16:18:25.507"
+    },
+    {
+      "cve_id": "CVE-2026-141328",
+      "description": "MeepleStats before commit 17b84d0 contains a missing authentication vulnerability that allows unauthenticated attackers to retrieve all user records via the GET /players route. Attackers can request the unprotected endpoint, which returns players_collection documents without field projection, to obtain emails and Werkzeug password hashes for offline cracking.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T16:18:25.663"
+    },
+    {
+      "cve_id": "CVE-2026-141330",
+      "description": "oPodSync through 0.6.0 contains a session fixation vulnerability that allows unauthenticated attackers to hijack sessions because GPodder::startSession() accepts an attacker-supplied token passed to session_id() without regeneration after login. Attackers can send victims a login.php link with a chosen token, then poll the Nextcloud login flow v2 endpoint to obtain the victim's login name and persistent app password.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T16:18:25.970"
+    },
+    {
+      "cve_id": "CVE-2026-141338",
+      "description": "inStrain before 1.12.1 contains an OS command injection vulnerability that allows attackers to execute commands by embedding shell syntax in mapping file names. Attackers can supply a BAM or SAM file named with $(...) or backticks, which run_coverm, _sam_to_bam, or subset_bam pass unquoted to a shell, executing commands as the analyst.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T16:18:27.203"
+    },
+    {
+      "cve_id": "CVE-2026-141339",
+      "description": "Teriks dgenerate 6.0.0 development builds before commit b64fe08 contain an unsafe deserialization vulnerability in load_hunyuan_dit_clip_image_encoder that allows code execution through fallback pickle loading. Attackers can supply a malicious clip_img_encoder.pt in an adapter repository or folder, forcing torch.load with weights_only=False to run code with user privileges.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T16:18:27.353"
+    },
+    {
+      "cve_id": "CVE-2026-141340",
+      "description": "dRep before 4.0.5 contains an OS command injection vulnerability that allows attackers to execute commands by supplying crafted genome file names processed with the ANImf algorithm. Attackers can embed $(...), backticks or semicolons in genome file names so the unquoted nucmer and delta-filter commands run via shell=True execute arbitrary commands as the user during comparison or dereplication.",
+      "cvss_score": 7.0,
+      "published_date": "2026-12-01T16:18:27.503"
+    },
+    {
+      "cve_id": "CVE-2026-141341",
+      "description": "Coconut through 3.3.0 contains an untrusted search path vulnerability in its Jupyter kernelspec that allows attackers to execute code by placing a malicious coconut package beside a notebook. Because python -m coconut.icoconut puts the notebook's directory first on sys.path, a planted coconut/__init__.py runs as the user when the notebook opens and the kernel auto-starts.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T16:18:27.650"
+    },
+    {
+      "cve_id": "CVE-2026-141342",
+      "description": "HoloViz Lumen through 1.4.0 contains a remote code execution vulnerability that allows dashboard viewers or Lumen AI chat users to run Python code by submitting YAML parsed with yaml.Loader in lumen.config.load_yaml. Attackers can submit python/object/apply tags through the YAML editor on config.editable dashboards, view spec edits, or prompt-injected LLM output to execute code as the server process and steal data source credentials and LLM API keys.",
+      "cvss_score": 8.8,
+      "published_date": "2026-12-01T16:18:27.820"
+    },
+    {
+      "cve_id": "CVE-2026-141343",
+      "description": "DLOmix 0.2.8 before 0.4.1 contains an unsafe deserialization vulnerability that allows attackers to execute code by supplying malicious PyTorch model files to InferencePipeline.load. Attackers can publish a crafted model.pt in a Hugging Face Hub repository loaded via from_pretrained, triggering torch.load with weights_only=False to run code with the user's privileges.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T16:18:27.990"
+    },
+    {
+      "cve_id": "CVE-2026-120667",
+      "description": "Issue summary: An application that parses a maliciously crafted DER CRL,\ncertificate or CSR from a buffer larger than 4 GiB may trigger a heap buffer\noverflow when OpenSSL re-encodes the item's cached encoding.\n\nImpact summary: An attacker who supplies a crafted CRL, certificate or CSR to\nan application that parses untrusted DER from a buffer larger than 4 GiB\ncauses a heap out-of-bounds write of attacker-controlled data, crashing the\nprocess: Denial of Service.\n\nCWE: CWE-787: Out-of-bounds Write\n\nDescription: ASN1_item_i2d() encodes an item in two passes, sizing the buffer\nfirst and writing it second. For an item with a cached DER encoding,\nossl_asn1_enc_restore() reports that length through an int while copying the\nfull long. A cached encoding longer than INT_MAX is reported truncated, so the\ncaller allocates a small buffer and the second pass copies the whole span into\nit.\n\nThe cache is kept for the signed parts of CRLs, certificates and CSRs. Parsing\na CRL reaches it: d2i_X509_CRL() fingerprints the CRL and re-encodes that\npart, and a CRL inside PKCS#7 or CMS triggers it when the container is parsed.\nCertificates reach it at the first X509_verify() or extension-cache\nfingerprint, CSRs at X509_REQ_verify(). The attacker must supply a DER object\nwhose signed part spans more than 2^32 bytes from a buffer of at least 4 GiB,\non a platform with a 64-bit long. TLS, the HTTP CRL fetch, the BIO, PEM,\ndecoder and store readers cap input below 4 GiB.\n\nThe oversized copy runs off the end of the heap mapping and the process dies.\nNothing is read out of bounds or returned to the attacker, and the fixed\noverrun size leaves no partial overwrite to steer.\n\nFIPS impact: no\nThe affected code is outside the FIPS module boundary.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T17:17:20.510"
+    },
+    {
+      "cve_id": "CVE-2026-123780",
+      "description": "Issue summary: A peer that can make an OpenSSL TLS or DTLS server process\nrepeated ClientHellos on the same connection, causes the server to append\nevery message to a per-connection buffer without any limit. This happens even\nif the server does not use ECH (Encrypted Client Hello) support.\n\nImpact summary: An unauthenticated peer can exhaust a server's memory by\nsending ClientHellos that the server retains, causing Denial of Service.\nServers in their default configuration are affected, including TLS 1.2 only\nservers. The attacker must send as much data as is retained, and the memory is\nreleased when the connection is freed.\n\nCWE: CWE-770: Allocation of Resources Without Limits or Throttling\n\nDescription: OpenSSL keeps a per-connection copy of the inner ClientHello so\nthat ECH (Encrypted Client Hello) can confirm the handshake. However,\nthe server appends every ClientHello carrying an encrypted_client_hello\nextension of type inner to that copy, including ones the server goes on\nto refuse, and the copy is only freed with the connection.\nAlthough ECH is only defined for TLS 1.3, this code runs for every ClientHello\na server receives, whether or not the server has an ECH configuration and\nwhether or not it supports TLS 1.3. ECH support is built in by default.\n\nAny peer that can make a server read one ClientHello after another on the same\nconnection therefore controls how much memory that connection holds. By\ndefault a TLS 1.2 or DTLS 1.2 server refuses a client-initiated renegotiation\nwith a warning alert and keeps the connection open, so a client that has\ncompleted a handshake can repeat this indefinitely. A DTLS server doing cookie\nexchange (as openssl s_server -dtls does, and as a DTLS listener created with\nSSL_new_listener() does by default in OpenSSL 4.1) reads ClientHellos the same\nway before the peer's address is validated, as does a TLS 1.3 server that\ncalls SSL_stateless() repeatedly on one SSL object. Servers using\nDTLSv1_listen() are not affected by the cookie exchange path, but are affected\nthrough renegotiation.\n\nEach ClientHello can add up to about 128 KB. The attacker must send as much\ndata as the server retains, so there is no amplification, and the memory is\nfreed when the application frees the connection. Because a single connection\ncan grow without limit and servers in their default configuration are\naffected, this issue was assessed as Moderate severity.\n\nFIPS impact: no\nThe affected code is outside the FIPS module boundary.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T17:17:22.563"
+    },
+    {
+      "cve_id": "CVE-2026-15268",
+      "description": "A flaw was found in libvirt. An unprivileged local user with access to a read-only socket can execute arbitrary commands by submitting a crafted nested Uniform Resource Identifier (URI). Because the privileged daemon executes external helper binaries during connection setup prior to applying read-only access restrictions, an attacker can exploit this issue to achieve local privilege escalation.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T17:17:39.283"
+    },
+    {
+      "cve_id": "CVE-2026-85464",
+      "description": "A flaw was found in quay-operator. During an upgrade path, the Clair Postgres database is configured with hardcoded 'postgres' credentials. A remote attacker, from any pod on the cluster network, can exploit this by authenticating to the Clair vulnerability database using these publicly-known credentials. This allows for reading and writing of vulnerability scan results and arbitrary SQL execution as the 'postgres' superuser.",
+      "cvss_score": 7.6,
+      "published_date": "2026-12-01T17:17:44.620"
+    },
+    {
+      "cve_id": "CVE-2026-141382",
+      "description": "Exim before 4.100.3 allows attackers to send SMTP traffic that triggers a heap out-of-bounds write in expansion code running as root. NOTE: this issue occurs because of an incomplete fix for CVE-2026-137702.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T18:17:29.760"
+    },
+    {
+      "cve_id": "CVE-2026-16010",
+      "description": "Improper neutralization of input during web page generation ('cross-site scripting') vulnerability in ABB Ability\u2122 Edgenius Gateway, ABB Ability\u2122 Edgenius Server, and ABB Ability\u2122 APM Predict.\n\nThis issue affects Ability\u2122 Edgenius Gateway: through 3.2.4.1; Ability\u2122 Edgenius Server: through 3.2.4.1; Ability\u2122 APM Predict: through 25.2.1.",
+      "cvss_score": 8.0,
+      "published_date": "2026-12-01T19:17:15.393"
+    },
+    {
+      "cve_id": "CVE-2026-16011",
+      "description": "Insertion of sensitive information into sent data vulnerability in ABB Ability\u2122 Edgenius Gateway, ABB Ability\u2122 Edgenius Server, and ABB Ability\u2122 APM Predict.\n\nThis issue affects Ability\u2122 Edgenius Gateway: through 3.2.4.1; Ability\u2122 Edgenius Server: through 3.2.4.1; Ability\u2122 APM Predict: through 25.2.1.",
+      "cvss_score": 8.0,
+      "published_date": "2026-12-01T19:17:15.543"
+    },
+    {
+      "cve_id": "CVE-2026-16012",
+      "description": "Client-Side Enforcement of Server-Side Security vulnerability in ABB Ability\u2122 Edgenius Gateway and ABB Ability\u2122 Edgenius Server.\n\nThis issue affects Ability\u2122 Edgenius Gateway: through 3.2.4.1; Ability\u2122 Edgenius Server: through 3.2.4.1.",
+      "cvss_score": 7.1,
+      "published_date": "2026-12-01T19:17:15.677"
+    },
+    {
+      "cve_id": "CVE-2026-18377",
+      "description": "Authentication Bypass Using an Alternate Path or Channel vulnerability in ABB Ability\u2122 Edgenius Gateway and ABB Ability\u2122 Edgenius Server.\n\nThis issue affects Ability\u2122 Edgenius Gateway: through 3.2.4.1; Ability\u2122 Edgenius Server: through 3.2.4.1.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T19:17:15.833"
+    },
+    {
+      "cve_id": "CVE-2026-125130",
+      "description": "An unauthenticated attacker could delete stored objects from a read-only storage area and insert different objects in their place.",
+      "cvss_score": 9.1,
+      "published_date": "2026-12-01T20:18:01.400"
+    },
+    {
+      "cve_id": "CVE-2026-128050",
+      "description": "If a new instance of Mirth Connect, Open Integration Engine, or BridgeLink is installed but remains default admin password is not changed and its API port is left exposed on the network, and the Role Based Access Control extension (Mirth Connect only) is not installed or configured to limit API privileges. A potential attacker could login to that server with the default admin credentials and create channels that execute arbitrary scripts that will run on that local machine.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T20:18:08.283"
+    },
+    {
+      "cve_id": "CVE-2026-137285",
+      "description": "Hard-coded credentials in HPE Networking Central On-Premises (COP) could allow an unauthenticated attacker with network access to log in to the appliance over SSH. Successful exploitation could allow an attacker to gain full administrative control of the affected appliance.",
+      "cvss_score": 10.0,
+      "published_date": "2026-12-01T20:18:50.147"
+    },
+    {
+      "cve_id": "CVE-2026-137286",
+      "description": "A vulnerability exists due to the use of hard-coded credentials in HPE Networking Central On-Premises (COP). Successful exploitation could allow an unauthenticated remote attacker to obtain and/or modify sensitive information from the affected system.",
+      "cvss_score": 10.0,
+      "published_date": "2026-12-01T20:18:50.263"
+    },
+    {
+      "cve_id": "CVE-2026-137287",
+      "description": "A privilege escalation vulnerability exists in the API layer of HPE Networking Central On-Premises (COP). Successful exploitation could allow a low-privileged authenticated remote attacker to gain administrative access to the affected system.",
+      "cvss_score": 9.9,
+      "published_date": "2026-12-01T20:18:50.377"
+    },
+    {
+      "cve_id": "CVE-2026-137288",
+      "description": "Command injection vulnerabilities exist in the affected components of HPE Networking Central On-Premises (COP). Successful exploitation could allow a low-privilege authenticated attacker with network access to gain unauthorized access to an internal service, allowing them to view and modify the information it handles, and to disrupt the affected service.",
+      "cvss_score": 9.9,
+      "published_date": "2026-12-01T20:18:50.490"
+    },
+    {
+      "cve_id": "CVE-2026-137289",
+      "description": "Insecure deserialization vulnerabilities in an API endpoint of HPE Networking Central On-Premises (COP) allow an unauthenticated attacker to circumvent existing authentication controls. Successful exploitation of these vulnerabilities could allow an attacker to gain unauthorized access to sensitive information and resources on the affected system and adjacent hosts.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T20:18:50.620"
+    },
+    {
+      "cve_id": "CVE-2026-137290",
+      "description": "A server-side request forgery (SSRF) vulnerability exists in the API of HPE Networking Central On-Premises (COP). Successful exploitation could allow a remote attacker authenticated with low privileges to obtain and/or modify sensitive information from the affected system.",
+      "cvss_score": 9.6,
+      "published_date": "2026-12-01T20:18:50.813"
+    },
+    {
+      "cve_id": "CVE-2026-137291",
+      "description": "An authentication bypass in the API of HPE Networking Central On-Premises (COP) allows an unauthenticated remote attacker to circumvent existing authentication controls. Successful exploitation could allow an attacker to gain unauthorized read-write access to the sensitive system information.",
+      "cvss_score": 9.3,
+      "published_date": "2026-12-01T20:18:50.963"
+    },
+    {
+      "cve_id": "CVE-2026-137292",
+      "description": "A cross-site request forgery (CSRF) vulnerability in the web-based management interface of HPE Networking Central On-Premises (COP) could allow an unauthenticated remote attacker to perform actions on behalf of an authenticated user, when certain preconditions are met.",
+      "cvss_score": 9.3,
+      "published_date": "2026-12-01T20:18:51.083"
+    },
+    {
+      "cve_id": "CVE-2026-137293",
+      "description": "An authentication bypass vulnerability exists in the API of HPE Networking Central On-Premises (COP). Successful exploitation could allow an unauthenticated remote attacker to send arbitrary email messages on behalf of the affected system.",
+      "cvss_score": 9.3,
+      "published_date": "2026-12-01T20:18:51.200"
+    },
+    {
+      "cve_id": "CVE-2026-137294",
+      "description": "Hard-coded credentials exist in On-Premises deployments of HPE Networking Central On-Premises (COP). Successful exploitation could allow an unauthenticated remote attacker to gain unauthorized access to the affected system.",
+      "cvss_score": 9.1,
+      "published_date": "2026-12-01T20:18:51.320"
+    },
+    {
+      "cve_id": "CVE-2026-137295",
+      "description": "Broken authentication controls in the affected interface of HPE Networking Central On-Premises (COP) could allow an unauthenticated remote attacker to gain unauthorized access to the affected system, impacting both confidentiality and integrity. Successful exploitation could allow an attacker to modify the configuration of managed devices.",
+      "cvss_score": 9.1,
+      "published_date": "2026-12-01T20:18:51.450"
+    },
+    {
+      "cve_id": "CVE-2026-137296",
+      "description": "An authentication bypass vulnerability exists in the API of HPE Networking Central On-Premises (COP). Successful exploitation could allow an unauthenticated remote attacker to gain unauthorized access to the affected system.",
+      "cvss_score": 9.0,
+      "published_date": "2026-12-01T20:18:51.590"
+    },
+    {
+      "cve_id": "CVE-2026-137297",
+      "description": "Command injection vulnerabilities in the API endpoint of HPE Networking Central On-Premises (COP) could allow a remote low-privilege authenticated attacker to perform actions on the underlying system. Successful exploitation could allow the attacker to execute arbitrary commands on the underlying host with elevated privileges.",
+      "cvss_score": 8.3,
+      "published_date": "2026-12-01T20:18:51.717"
+    },
+    {
+      "cve_id": "CVE-2026-137298",
+      "description": "An authenticated prototype pollution vulnerability exists in the API of HPE Networking Central On-Premises (COP). Successful exploitation could allow a low-privileged remote attacker to read device configuration information from the affected system.",
+      "cvss_score": 7.7,
+      "published_date": "2026-12-01T20:18:51.833"
+    },
+    {
+      "cve_id": "CVE-2026-137299",
+      "description": "A query string injection vulnerability exists in the API of HPE Networking Central On-Premises (COP). Successful exploitation could allow an unauthenticated remote attacker to gain unauthorized read access to sensitive information on the affected system.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T20:18:51.950"
+    },
+    {
+      "cve_id": "CVE-2026-137300",
+      "description": "An authentication bypass vulnerability exists in the session handling mechanism of HPE Networking Central On-Premises (COP). Successful exploitation could allow an unauthenticated remote attacker to gain unauthorized access to the affected system.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T20:18:52.060"
+    },
+    {
+      "cve_id": "CVE-2026-137301",
+      "description": "A vulnerability in the web-based management interface of HPE Networking Central On-Premises (COP) could allow a low-privileged authenticated remote attacker to conduct a stored cross-site scripting (XSS) attack against other users of the system. Successful exploitation could allow an attacker to execute arbitrary script code in a victim's browser with elevated privileges, when certain preconditions are met.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T20:18:52.170"
+    },
+    {
+      "cve_id": "CVE-2026-137302",
+      "description": "A cross-site request forgery (CSRF) vulnerability exists in the web interface of HPE Networking Central On-Premises (COP). Successful exploitation could allow a remote attacker to perform actions as the victim user, when certain preconditions are met.",
+      "cvss_score": 7.1,
+      "published_date": "2026-12-01T20:18:52.287"
+    },
+    {
+      "cve_id": "CVE-2026-137303",
+      "description": "A path traversal vulnerability exists in the API of HPE Networking Central On-Premises (COP). Successful exploitation could allow a low-privileged authenticated remote attacker to overwrite certain files on the affected system, possibly leading to a denial-of-service condition.",
+      "cvss_score": 7.1,
+      "published_date": "2026-12-01T20:18:52.400"
+    },
+    {
+      "cve_id": "CVE-2026-137304",
+      "description": "A cross-site request forgery (CSRF) vulnerability exists in the web-based management interface of HPE Networking Central On-Premises (COP). Successful exploitation could allow an unauthenticated remote attacker to perform unauthorized configuration changes for certain managed devices on behalf of an authenticated user.",
+      "cvss_score": 7.1,
+      "published_date": "2026-12-01T20:18:52.517"
+    },
+    {
+      "cve_id": "CVE-2026-137931",
+      "description": "Incomplete comparison in the MCP server consent check in Language Servers for AWS 1.65.0 before 1.78.0 might allow an actor to execute arbitrary code on a developer's workstation without a new consent prompt via a modified workspace MCP configuration, due to an incomplete fix for CVE-2026-12957.\n\n\n\nTo remediate this issue, users should upgrade to Language Servers for AWS 1.78.0 or later (npm @aws/lsp-codewhisperer 0.0.127 or later). Amazon Q Developer IDE plugin users should restart their IDE to receive the latest language server and keep the plugin up to date.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T20:18:54.457"
+    },
+    {
+      "cve_id": "CVE-2026-137932",
+      "description": "Use of an incorrect operator in the MCP server consent check in Language Servers for AWS 1.65.0 before 1.71.0 might allow an actor to execute arbitrary code on a developer's workstation without a new consent prompt via a modified or copied workspace MCP configuration, due to an incomplete fix for CVE-2026-12957.\n\n\n\nThis issue was fixed in Language Servers for AWS 1.71.0 (npm @aws/lsp-codewhisperer 0.0.120). To remediate this issue, users should upgrade to Language Servers for AWS 1.71.0 or later (npm @aws/lsp-codewhisperer 0.0.120 or later). Amazon Q Developer IDE plugin users should restart their IDE to receive the latest language server and keep the plugin up to date.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T20:18:54.610"
+    },
+    {
+      "cve_id": "CVE-2026-137933",
+      "description": "Improper neutralization of special elements used in an OS command in the code review tool in Language Servers for AWS before 1.81.0 might allow context-dependent actors to execute arbitrary commands with the privileges of the local user via crafted content in a workspace opened by a local user.\n\n\n\nThis issue was fixed in Language Servers for AWS 1.81.0 (npm @aws/lsp-codewhisperer 0.0.130). To remediate this issue, users should upgrade to Language Servers for AWS 1.81.0 or later (npm @aws/lsp-codewhisperer 0.0.130 or later). Amazon Q Developer IDE plugin users should restart their IDE to receive the latest language server and keep the plugin up to date.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T20:18:54.763"
+    },
+    {
+      "cve_id": "CVE-2026-137935",
+      "description": "Improper link resolution in the workspace boundary check in Language Servers for AWS 1.69.0 through 1.73.0 might allow context-dependent threat actors to create files outside the workspace trust boundary without the expected approval prompt via a crafted symbolic link, whose target does not yet exist, in a workspace opened by a local user, due to an incomplete fix for CVE-2026-12958.\n\n\n\nThis issue was fixed in version 1.74.0 (npm package @aws/lsp-codewhisperer 0.0.123). To remediate this issue, users should upgrade to Language Servers for AWS 1.74.0 or later (npm @aws/lsp-codewhisperer 0.0.123 or later). Amazon Q Developer IDE plugin users should restart their IDE to receive the latest language server and keep the plugin up to date.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T20:18:55.057"
+    },
+    {
+      "cve_id": "CVE-2026-28592",
+      "description": "In checkGrantUriPermissionUnlocked of UriGrantsManagerService.java, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:02.677"
+    },
+    {
+      "cve_id": "CVE-2026-28601",
+      "description": "In Notification, there is a possible permission bypass due to a logic error in the code. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:02.927"
+    },
+    {
+      "cve_id": "CVE-2026-28629",
+      "description": "In BluetoothPairingReceiver of AndroidManifest.xml, there is a possible permission bypass due to a missing permission check. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:03.297"
+    },
+    {
+      "cve_id": "CVE-2026-28646",
+      "description": "In setDeveloperVerificationResult of PackageInstallerService.java, there is a possible permission bypass due to a logic error in the code. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:03.533"
+    },
+    {
+      "cve_id": "CVE-2026-28670",
+      "description": "In multiple locations, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:03.783"
+    },
+    {
+      "cve_id": "CVE-2026-45530",
+      "description": "In ParseManifest of apex_manifest.cpp, there is a possible permission bypass due to improper input validation. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:04.023"
+    },
+    {
+      "cve_id": "CVE-2026-49928",
+      "description": "In multiple locations, there is a possible out-of-bounds write due to an integer overflow. This could lead to remote (proximal/adjacent) code execution with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.8,
+      "published_date": "2026-12-01T20:19:04.257"
+    },
+    {
+      "cve_id": "CVE-2026-49929",
+      "description": "In hostapd_process_ml_assoc_req of ieee802_11_eht.c, there is a possible out-of-bounds write due to an incorrect bounds check. This could lead to remote escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T20:19:04.370"
+    },
+    {
+      "cve_id": "CVE-2026-49936",
+      "description": "In MtcLocationObject::GetLocationFromMessage of MtcLocationObject.cpp, there is a possible denial of service due to a logic error in the code. This could lead to remote denial of service with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T20:19:04.487"
+    },
+    {
+      "cve_id": "CVE-2026-55267",
+      "description": "In multiple functions of PhoneInterfaceManager.java, there is a possible permission bypass due to a missing permission check. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:04.857"
+    },
+    {
+      "cve_id": "CVE-2026-55291",
+      "description": "In multiple locations, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:04.973"
+    },
+    {
+      "cve_id": "CVE-2026-55293",
+      "description": "In onDataPathRequest of WifiAwareDataPathStateManager.java, there is a possible permission bypass due to a missing permission check. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:05.083"
+    },
+    {
+      "cve_id": "CVE-2026-55296",
+      "description": "In prepare_app_cache_dir of utils.cpp, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:05.307"
+    },
+    {
+      "cve_id": "CVE-2026-58818",
+      "description": "In multiple locations, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is needed for exploitation.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T20:19:06.583"
+    },
+    {
+      "cve_id": "CVE-2026-58819",
+      "description": "In call of ArchivesProvider.java, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is needed for exploitation.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T20:19:06.697"
+    },
+    {
+      "cve_id": "CVE-2026-58830",
+      "description": "In multiple locations, there is a possible out-of-bounds write due to a missing bounds check. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:06.807"
+    },
+    {
+      "cve_id": "CVE-2026-58831",
+      "description": "In multiple locations, there is a possible use-after-free due to a logic error in the code. This could lead to remote escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T20:19:06.917"
+    },
+    {
+      "cve_id": "CVE-2026-58849",
+      "description": "In addOrUpdatePasspointConfiguration of WifiServiceImpl.java, there is a possible permission bypass due to a missing permission check. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:07.603"
+    },
+    {
+      "cve_id": "CVE-2026-58850",
+      "description": "In processCompletedInputFrame of HeicCompositeStream.cpp, there is a possible out-of-bounds write due to a missing bounds check. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:07.713"
+    },
+    {
+      "cve_id": "CVE-2026-58852",
+      "description": "In addOverlayWindowLocked of DreamOverlayService.java, there is a possible permission bypass due to a missing permission check. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:07.930"
+    },
+    {
+      "cve_id": "CVE-2026-58858",
+      "description": "In sendInner of PendingIntentRecord.java, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:08.167"
+    },
+    {
+      "cve_id": "CVE-2026-58864",
+      "description": "In multiple locations, there is a possible permission bypass due to a missing permission check. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is needed for exploitation.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-01T20:19:08.597"
+    },
+    {
+      "cve_id": "CVE-2026-58887",
+      "description": "In DataLeakPrevention of DataLeakPrevention.java, there is a possible permission bypass due to a logic error in the code. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:08.710"
+    },
+    {
+      "cve_id": "CVE-2026-58888",
+      "description": "In wpa_bss_update of bss.c, there is a possible use-after-free due to a logic error in the code. This could lead to remote escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T20:19:08.820"
+    },
+    {
+      "cve_id": "CVE-2026-58889",
+      "description": "In sae_pk_set_password of sae_pk.c, there is a possible out-of-bounds write due to a missing bounds check. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:08.927"
+    },
+    {
+      "cve_id": "CVE-2026-58890",
+      "description": "In ptksa_cache_expire of ptksa_cache.c, there is a possible use-after-free due to a logic error in the code. This could lead to remote denial of service with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T20:19:09.033"
+    },
+    {
+      "cve_id": "CVE-2026-58896",
+      "description": "In multiprecision_fast_mod_P256 of p_256_multprecision.cc, there is a possible permission bypass due to a logic error in the code. This could lead to remote escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T20:19:09.250"
+    },
+    {
+      "cve_id": "CVE-2026-58897",
+      "description": "In multiple locations, there is a possible permission bypass due to a logic error in the code. This could lead to remote escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T20:19:09.357"
+    },
+    {
+      "cve_id": "CVE-2026-58931",
+      "description": "In updateInternal of MmsProvider.java, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:09.463"
+    },
+    {
+      "cve_id": "CVE-2026-58932",
+      "description": "In multiple functions of WifiServiceImpl.java, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:09.573"
+    },
+    {
+      "cve_id": "CVE-2026-58939",
+      "description": "In multiple locations, there is a possible use-after-free due to a logic error in the code. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:09.683"
+    },
+    {
+      "cve_id": "CVE-2026-58940",
+      "description": "In multiple locations, there is a possible out-of-bounds write due to a missing bounds check. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:09.790"
+    },
+    {
+      "cve_id": "CVE-2026-58947",
+      "description": "In updateAdnRecordsInEfByIndex of IccPhoneBookInterfaceManager.java, there is a possible permission bypass due to improper input validation. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:09.897"
+    },
+    {
+      "cve_id": "CVE-2026-58948",
+      "description": "In getAdnRecordsInEf of IccPhoneBookInterfaceManager.java, there is a possible permission bypass due to improper input validation. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T20:19:10.010"
+    },
+    {
+      "cve_id": "CVE-2026-58950",
+      "description": "In multiple locations, there is a possible permission bypass due to a race condition. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T20:19:10.120"
+    },
+    {
+      "cve_id": "CVE-2026-58952",
+      "description": "In onDownloadComplete of CarrierKeyDownloadManager.java, there is a possible denial of service due to an uncaught exception. This could lead to remote denial of service with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T20:19:10.227"
+    },
+    {
+      "cve_id": "CVE-2026-58981",
+      "description": "In multiple locations, there is a possible permission bypass due to a race condition. This could lead to remote escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T20:19:10.560"
+    },
+    {
+      "cve_id": "CVE-2026-58982",
+      "description": "In isEapOnlySafeMethod of EapSessionConfig.java, there is a possible permission bypass due to a logic error in the code. This could lead to remote escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T20:19:10.670"
+    },
+    {
+      "cve_id": "CVE-2026-58983",
+      "description": "In isEapOnlySafeMethod of EapSessionConfig.java, there is a possible permission bypass due to a logic error in the code. This could lead to remote escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T20:19:10.777"
+    },
+    {
+      "cve_id": "CVE-2026-139907",
+      "description": "An uncontrolled resource consumption vulnerability was identified in the Filebeat http_endpoint input component. When HMAC validation is configured and the maximum body size is not explicitly restricted, a user-supplied input is processed without size limitations. A specially crafted payload can cause the product to exhaust available memory, resulting in a denial of service.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-01T21:17:07.773"
+    },
+    {
+      "cve_id": "CVE-2026-58999",
+      "description": "In multiple locations, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T21:17:19.243"
+    },
+    {
+      "cve_id": "CVE-2026-59024",
+      "description": "In impeg2d_dec_i_mb_params of impeg2d_i_pic.c, there is a possible out-of-bounds write due to a logic error in the code. This could lead to remote code execution with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 9.8,
+      "published_date": "2026-12-01T21:17:19.707"
+    },
+    {
+      "cve_id": "CVE-2026-59025",
+      "description": "In multiple functions of ConnectionServiceWrapper.java, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T21:17:19.827"
+    },
+    {
+      "cve_id": "CVE-2026-59026",
+      "description": "In multiple locations, there is a possible permission bypass due to a logic error in the code. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T21:17:19.937"
+    },
+    {
+      "cve_id": "CVE-2026-59030",
+      "description": "In multiple functions of HostEmulationManager.java, there is a possible permission bypass due to a race condition. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 7.4,
+      "published_date": "2026-12-01T21:17:20.280"
+    },
+    {
+      "cve_id": "CVE-2026-59033",
+      "description": "In multiple locations, there is a possible use-after-free due to a race condition. This could lead to remote escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T21:17:20.460"
+    },
+    {
+      "cve_id": "CVE-2026-59036",
+      "description": "In postNotification of ServiceRecord.java, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T21:17:20.687"
+    },
+    {
+      "cve_id": "CVE-2026-59037",
+      "description": "In onCallRedirectionComplete of CallsManager.java, there is a possible permission bypass due to a logic error in the code. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T21:17:20.910"
+    },
+    {
+      "cve_id": "CVE-2026-59038",
+      "description": "In setCompoundButtonChecked of RemoteViews.java, there is a possible permission bypass due to a logic error in the code. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T21:17:21.133"
+    },
+    {
+      "cve_id": "CVE-2026-59039",
+      "description": "In IP Multimedia Subsystem, there is a possible memory corruption due to a race condition. This could lead to remote code execution with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-01T21:17:21.253"
+    },
+    {
+      "cve_id": "CVE-2026-59040",
+      "description": "In multiple functions of RemoteViews.java, there is a possible permission bypass due to a logic error in the code. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T21:17:21.370"
+    },
+    {
+      "cve_id": "CVE-2026-59041",
+      "description": "In setRequestedApplicationGrammaticalGender of GrammaticalInflectionService.java, there is a possible permission bypass due to a confused deputy. This could lead to local escalation of privilege with no additional execution privileges needed. User interaction is not needed for exploitation.",
+      "cvss_score": 8.4,
+      "published_date": "2026-12-01T21:17:21.490"
+    },
+    {
+      "cve_id": "CVE-2026-118062",
+      "description": "A relative path traversal vulnerability was identified in Kibana. A low-privileged attacker with permissions to manage Fleet download sources can inject a path traversal payload into a download source attribute during an update operation. When an administrator subsequently deletes the crafted download source, the deletion request is redirected, which can lead to the unauthorized deletion of unintended organizational resources, such as workspaces.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T22:17:52.633"
+    },
+    {
+      "cve_id": "CVE-2026-118499",
+      "description": "A relative path traversal vulnerability was identified in Kibana's Fleet output management functionality. An attacker with privileges to manage Fleet outputs could create a legitimate output and then use the update API to replace its identifier with a malicious path traversal payload. When an administrator subsequently attempts to delete this output through the Kibana interface, the deletion request is redirected to an unintended internal endpoint. This could result in the unauthorized deletion of workspaces, users, or other organizational resources. Exploitation requires an administrator to perform a delete action on the maliciously crafted Fleet output.",
+      "cvss_score": 7.3,
+      "published_date": "2026-12-01T22:17:52.770"
+    },
+    {
+      "cve_id": "CVE-2026-141590",
+      "description": "LimeSurvey 6.16.0 before 7.10.0 contains an authorization bypass vulnerability in the participant table restore function of Tokens.php that allows authenticated users to copy other surveys' participant tables. Attackers can post restoretable=Y with oldtable set to tokens_<victim survey id> to steal names, emails, attributes and valid access tokens for submitting responses.",
+      "cvss_score": 8.1,
+      "published_date": "2026-12-02T02:17:41.803"
+    },
+    {
+      "cve_id": "CVE-2026-141591",
+      "description": "mcp-fetch-server 1.1.0 before 1.2.0 contains a server-side request forgery vulnerability in validateUrl and validateResolvedIp that fails to block IPv4-mapped IPv6 addresses. Attackers controlling URLs passed to fetch tools can use hex-form IPv6 literals, trailing-dot localhost, or *.localhost names to reach loopback services, internal hosts, and cloud metadata endpoints.",
+      "cvss_score": 8.6,
+      "published_date": "2026-12-02T02:17:42.013"
+    },
+    {
+      "cve_id": "CVE-2026-141592",
+      "description": "Kangas before 2.4.12 contains an eval injection vulnerability that allows attackers to execute Python code by embedding malicious .show() arguments in DataGrid About text. Attackers can distribute crafted .datagrid files whose About text or filter expressions escape the replaced __builtins__ sandbox via attribute traversal in parse_args_kwargs(), running code as the Kangas server process.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-02T02:17:42.177"
+    },
+    {
+      "cve_id": "CVE-2026-141593",
+      "description": "HENDRICS 6.0 through 8.5.1 contains an eval injection vulnerability in read_from_netcdf() in hendrics/io.py that passes NetCDF boolean string values to eval(). Attackers can craft a .nc file whose variable value is \"__bool__\" followed by a Python expression to execute code when users load it via load_data(), load_events(), or HEN* tools.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-02T02:17:42.337"
+    },
+    {
+      "cve_id": "CVE-2026-141594",
+      "description": "kafe2 through 2.11.0 contains an unsafe deserialization vulnerability in YamlReaderMixin that allows attackers to execute Python code by supplying crafted YAML fit or data files. Attackers can embed python/object/apply tags parsed by yaml.load() via kafe2go or from_file() to run code with the victim's privileges.",
+      "cvss_score": 7.8,
+      "published_date": "2026-12-02T02:17:42.490"
+    },
+    {
+      "cve_id": "CVE-2026-141595",
+      "description": "libexpat through 2.11.0 contains a denial of service vulnerability in storeAtts() in lib/xmlparse.c that scans valueless default attribute declarations for every start tag. Attackers can supply XML with an internal DTD declaring many #IMPLIED attributes for one element followed by many start tags, causing quadratic CPU consumption.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-02T02:17:42.647"
+    },
+    {
+      "cve_id": "CVE-2026-141599",
+      "description": "Trigger.dev 4.5.1 before 4.8.10 contains an improper authorization vulnerability in the /resources/taskruns/:runParam/debug loader that discloses plaintext environment API keys to organization members. Members who know a run ID can obtain root and parent environment API keys, including other members' development environments, to read and write through that environment's API.",
+      "cvss_score": 8.3,
+      "published_date": "2026-12-02T02:17:43.357"
+    },
+    {
+      "cve_id": "CVE-2026-141600",
+      "description": "CyberPanel 2.4.2 before 3.0.12 contains an OS command injection vulnerability in the AI Scanner worker file API in aiScanner/api.py that allows holders of a scan file-access token or scanner API key to execute shell commands. Attackers can supply a path containing double quotes and command substitution to the list, content, or file handlers, bypassing secure_path_check and running commands as the website's Linux user.",
+      "cvss_score": 7.2,
+      "published_date": "2026-12-02T02:17:43.530"
+    },
+    {
+      "cve_id": "CVE-2026-116526",
+      "description": "The Open Links In New Tab plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'comment_content (href attribute of an <a> tag)' parameter in all versions up to, and including, 1.2.0 due to insufficient input sanitization and output escaping. This makes it possible for unauthenticated attackers to inject arbitrary web scripts in pages that will execute whenever a user accesses an injected page. Comment moderation serves as a soft barrier on default WordPress installations, as a first-time attacker comment requires admin approval before the payload is served to visitors; however, subsequent comments from the same approved commenter and sites configured for auto-approval are exploitable without any administrative action.",
+      "cvss_score": 7.2,
+      "published_date": "2026-12-02T03:16:46.420"
+    },
+    {
+      "cve_id": "CVE-2026-119067",
+      "description": "The Uploadcare File Uploader and Adaptive Delivery plugin for WordPress is vulnerable to Arbitrary File Upload in versions up to, and including, 3.1.0. This is due to missing capability checks on the Uploadcare attachment-registration and cloud-to-local transfer actions. This makes it possible for authenticated attackers, with Subscriber-level access and above, to upload arbitrary files on the affected site's server which may make remote code execution possible.",
+      "cvss_score": 8.8,
+      "published_date": "2026-12-02T03:16:46.740"
+    },
+    {
+      "cve_id": "CVE-2026-120118",
+      "description": "The Email Tracker plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'message / subject' parameter in all versions up to, and including, 5.3.17 due to insufficient input sanitization and output escaping. This makes it possible for unauthenticated attackers to inject arbitrary web scripts in pages that will execute whenever a user accesses an injected page. Exploitation via the comment content vector requires comment moderation notifications to be enabled and a post with comments open; exploitation via the Contact Form 7 subject vector requires at least one public Contact Form 7 form whose mail template includes the user-supplied subject field.",
+      "cvss_score": 7.2,
+      "published_date": "2026-12-02T03:16:46.900"
+    },
+    {
+      "cve_id": "CVE-2026-120569",
+      "description": "The Immersive Shopping and Videos plugin for WordPress is vulnerable to Authentication Bypass in versions 1.15 through 1.16. This is due to missing requester validation in isv_cron_login_admin function. This makes it possible for unauthenticated attackers to receive the cookies and log in as an administrator if their request starts a scheduled product update. Exploitation requires a web/PHP configuration that leaves response headers writable during cron-hook execution.",
+      "cvss_score": 7.4,
+      "published_date": "2026-12-02T03:16:47.070"
+    },
+    {
+      "cve_id": "CVE-2026-136546",
+      "description": "The WP-HTML-Compression plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'url (comment_author_url) and anchor href inside comment' parameter in all versions up to, and including, 0.5.8 due to insufficient input sanitization and output escaping. This makes it possible for unauthenticated attackers to inject arbitrary web scripts in pages that will execute whenever a user accesses an injected page. Exploitation requires that the attacker's comment is approved; under WordPress's default discussion settings, an administrator must first approve one prior comment from the attacker before subsequent payload-carrying comments are auto-approved and served to all visitors.",
+      "cvss_score": 7.2,
+      "published_date": "2026-12-02T03:16:47.287"
+    },
+    {
+      "cve_id": "CVE-2026-111319",
+      "description": "The AForms \u2014 Form Builder for Price Calculator & Cost Estimation plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'attrs.<text_attr_id>.name' parameter in all versions up to, and including, 2.2.8 due to insufficient input sanitization and output escaping. This makes it possible for unauthenticated attackers to inject arbitrary web scripts in pages that will execute whenever a user accesses an injected page. The required nonce is publicly emitted via wp_localize_script on any page containing the [aforms-form] shortcode, making it trivially obtainable by any unauthenticated visitor and rendering the nonce check an ineffective barrier.",
+      "cvss_score": 7.2,
+      "published_date": "2026-12-02T04:17:20.343"
+    },
+    {
+      "cve_id": "CVE-2026-130319",
+      "description": "Velociraptor users usually need various permissions to call VQL plugins on the server from VQL notebooks. However several VQL plugins were missing these checks allowing users with NOTEBOOK_EDIT permissions to performs actions they may not have permissions for.\n\n\n\nThe affected VQL functions are:\n\n\n\n- cache, memoize, process_tracker - Missing FILESYSYEM_WRITE permission check, allowing users to write files on the server's filesystem.\n\n\n\n- yarax - Missing the EXECVE permission check, allowing users to load an external DLL - leading to code execution.\n\n\n\n- cat - Missing the FILESYSTEM_READ permission allowing users to read files from the filesystem.\n\n\n\n- netstat - Missing the MACHINE_STATE permission allowing users to view sockets on the server.",
+      "cvss_score": 8.8,
+      "published_date": "2026-12-02T04:17:21.280"
+    },
+    {
+      "cve_id": "CVE-2026-131841",
+      "description": "The Blog Floating Button plugin for WordPress is vulnerable to time-based SQL Injection via the 'data (array keys)' parameter in all versions up to, and including, 1.4.21 due to insufficient escaping on the user supplied parameter and lack of sufficient preparation on the existing SQL query. This makes it possible for unauthenticated attackers to append additional SQL queries into already existing queries that can be used to extract sensitive information from the database. The REST route bfb/api/bfb_write_log is registered with a permission_callback of __return_true, making it fully accessible to unauthenticated visitors without any nonce or capability check.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-02T04:17:21.467"
+    },
+    {
+      "cve_id": "CVE-2026-135643",
+      "description": "The Video Gallery \u2013 Vimeo and YouTube Gallery plugin for WordPress is vulnerable to time-based SQL Injection via the 'HTTP_CLIENT_IP (fallback HTTP_X_FORWARDED_FOR)' parameter in all versions up to, and including, 1.1.7 due to insufficient escaping on the user supplied parameter and lack of sufficient preparation on the existing SQL query. This makes it possible for unauthenticated attackers to append additional SQL queries into already existing queries that can be used to extract sensitive information from the database. The vulnerable INSERT branch is only reached when the supplied IP address and video ID combination has not been previously recorded; an attacker can trivially satisfy this condition by supplying a novel header value.",
+      "cvss_score": 7.5,
+      "published_date": "2026-12-02T04:17:22.020"
+    },
+    {
+      "cve_id": "CVE-2026-136486",
+      "description": "The Widgetize Pages Light plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'sbm_title' parameter in all versions up to, and including, 3.0 due to insufficient input sanitization and output escaping. This makes it possible for unauthenticated attackers to inject arbitrary web scripts in pages that will execute whenever a user accesses an injected page. The injected payload is stored raw in the otw_sidebars WordPress option and later rendered unescaped as an &lt;option&gt; element's inner text inside the classic-editor Insert Sidebar dialog, triggering execution in any administrator's browser upon accessing that dialog.",
+      "cvss_score": 7.2,
+      "published_date": "2026-12-02T04:17:22.183"
+    }
+  ],
+  "new_kev_entries": [
+    {
+      "cveID": "CVE-2026-125160",
+      "vendorProject": "TYPO3",
+      "product": "TYPO3 CMS",
+      "vulnerabilityName": "TYPO3 CMS Information Disclosure Vulnerability",
+      "dateAdded": "2026-11-30",
+      "shortDescription": "TYPO3 CMS contains a generation of error message containing sensitive information vulnerability that could allow an unauthenticated remote attacker to disclose upload storage paths and determine the public URL of attacker-uploaded files, potentially enabling cross-site scripting under affected configurations.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-12-14",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "No",
+      "notes": "https://news.typo3.com/security/advisory/typo3-core-sa-2026-029 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-125160",
+      "cwes": [
+        "CWE-209"
+      ]
+    },
+    {
+      "cveID": "CVE-2026-61500",
+      "vendorProject": "Rejetto",
+      "product": "HTTP File Server (HFS)",
+      "vulnerabilityName": "Rejetto HTTP File Server (HFS) Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG) Vulnerability",
+      "dateAdded": "2026-11-30",
+      "shortDescription": "Rejetto HTTP File Server (HFS) contains a use of cryptographically weak pseudo-random number generator vulnerability that allows an unauthenticated remote attacker to recover the session-cookie signing key from predictable values in login responses, forge an administrator session cookie, and execute arbitrary code via the server_code configuration feature.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-12-03",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "Yes",
+      "notes": "This vulnerability affects an open-source component, third-party library, protocol, or proprietary implementation that could be used by different products. For more information, please see: https://github.com/rejetto/hfs/releases/tag/v3.2.1 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-61500",
+      "cwes": [
+        "CWE-338"
+      ]
+    },
+    {
+      "cveID": "CVE-2026-120705",
+      "vendorProject": "OSGeo",
+      "product": "GeoServer",
+      "vulnerabilityName": "OSGeo GeoServer XML Injection Vulnerability",
+      "dateAdded": "2026-11-27",
+      "shortDescription": "OsGeo GeoServer contains an XML injection vulnerability that allows an unauthenticated remote attacker to cause the server to read local text files accessible to the GeoServer process or fetch attacker-specified HTTP or HTTPS URLs via a crafted ID parameter in the WFS 2.0 GetFeatureById stored query. This vulnerability can be chained with CVE-2026-129244, CVE-2026-129243, CVE-2026-129245, and CVE-2026-129242 to achieve unauthenticated remote code execution on an affected GeoServer instance.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-11-30",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "No",
+      "notes": "https://geoserver.org/vulnerability/2026/11/23/cve-update.html ; https://github.com/geoserver/geoserver/security/advisories/GHSA-39mw-5chv-jh47 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-120705",
+      "cwes": [
+        "CWE-91",
+        "CWE-611",
+        "CWE-918"
+      ]
+    },
+    {
+      "cveID": "CVE-2026-129243",
+      "vendorProject": "OSGeo",
+      "product": "GeoServer",
+      "vulnerabilityName": "OSGeo GeoServer Incorrect Authorization Vulnerability",
+      "dateAdded": "2026-11-27",
+      "shortDescription": "GeoServer contains an incorrect authorization vulnerability that allows an unauthenticated remote attacker to bypass service-level role checks and invoke operations protected solely by those checks via a request with a prefixed service parameter. This vulnerability can be chained with CVE-2026-129244, CVE-2026-120705, CVE-2026-129245, and CVE-2026-129242 to achieve unauthenticated remote code execution on an affected GeoServer instance.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-11-30",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "No",
+      "notes": "https://geoserver.org/vulnerability/2026/11/23/cve-update.html ; https://github.com/geoserver/geoserver/security/advisories/GHSA-rv5g-g2r9-58rj ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-129243",
+      "cwes": [
+        "CWE-863"
+      ]
+    },
+    {
+      "cveID": "CVE-2026-136716",
+      "vendorProject": "Drupal",
+      "product": "Core",
+      "vulnerabilityName": "Drupal Core Improper Check for Unusual or Exceptional Conditions Vulnerability",
+      "dateAdded": "2026-11-27",
+      "shortDescription": "Drupal Core contains an improper check for unusual or exceptional conditions vulnerability that allows an unauthenticated remote attacker to take over a site via the exposed Drupal installer when the site is in one of the affected unusual or incomplete installation states.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-11-30",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "Yes",
+      "notes": "https://www.drupal.org/sa-core-2026-019 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-136716",
+      "cwes": [
+        "CWE-754"
+      ]
+    },
+    {
+      "cveID": "CVE-2026-103406",
+      "vendorProject": "Hewlett Packard Enterprise (HPE)",
+      "product": "Juniper Session Smart Conductor and Session Smart Router",
+      "vulnerabilityName": "Hewlett Packard Enterprise (HPE) Juniper Session Smart Conductor and Session Smart Router OS Command Injection Vulnerability",
+      "dateAdded": "2026-11-25",
+      "shortDescription": "Hewlett Packard Enterprise (HPE) Juniper Session Smart Conductor and Session Smart Router contain an OS command injection vulnerability that could allow a remote attacker to execute arbitrary commands as root via a specially crafted salt minion ID.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-11-28",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "Yes",
+      "notes": "https://supportportal.juniper.net/s/article/2026-10-On-Demand-Security-Bulletin-Session-Smart-Router-and-Session-Smart-Conductor-Multiple-internally-discovered-vulnerabilities-resolved ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-103406",
+      "cwes": [
+        "CWE-78"
+      ]
+    },
+    {
+      "cveID": "CVE-2026-133469",
+      "vendorProject": "Vates",
+      "product": "Xen Orchestra",
+      "vulnerabilityName": "Vates Xen Orchestra Improper Validation of Specified Type of Input Vulnerability",
+      "dateAdded": "2026-11-25",
+      "shortDescription": "Vates Xen Orchestra contains an improper validation of specified type of input vulnerability that could allow an unauthenticated attacker to bypass authentication and perform actions with administrative privileges via a specially crafted authentication token containing an empty JSON object.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-11-28",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "Yes",
+      "notes": "This vulnerability affects an open-source component, third-party library, protocol, or proprietary implementation that could be used by different products. For more information, please see: https://docs.vates.tech/security-advisories/advisories/2026/vates-sa-2026-062/ ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-133469",
+      "cwes": [
+        "CWE-287",
+        "CWE-1287"
+      ]
+    },
+    {
+      "cveID": "CVE-2025-41450",
+      "vendorProject": "Danfoss",
+      "product": "AK-SM 800A Series",
+      "vulnerabilityName": "Danfoss AK-SM 800A Series Improper Authentication Vulnerability",
+      "dateAdded": "2026-11-25",
+      "shortDescription": "Danfoss AK-SM 800A Series contains an improper authentication vulnerability that could allow an attacker to generate a web report exposing sensitive information, including internal IP addresses, usernames, and store names.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-12-09",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "No",
+      "notes": "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2025-03-01 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2025-41450",
+      "cwes": [
+        "CWE-305"
+      ]
+    },
+    {
+      "cveID": "CVE-2023-25914",
+      "vendorProject": "Danfoss",
+      "product": "AK-SM 800A Series",
+      "vulnerabilityName": "Danfoss AK-SM 800A Series Path Traversal Vulnerability",
+      "dateAdded": "2026-11-25",
+      "shortDescription": "Danfoss AK-SM 800A Series contains a path traversal vulnerability that could allow an attacker to access and read underlying server system files via the XML interface.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-11-28",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "Yes",
+      "notes": "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2023-08-01 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2023-25914",
+      "cwes": [
+        "CWE-22"
+      ]
+    },
+    {
+      "cveID": "CVE-2023-25915",
+      "vendorProject": "Danfoss",
+      "product": "AK-SM 800A Series",
+      "vulnerabilityName": "Danfoss AK-SM 800A Series Improper Input Validation Vulnerability",
+      "dateAdded": "2026-11-25",
+      "shortDescription": "Danfoss AK-SM 800A Series contains an improper input validation vulnerability that could allow a remote attacker to run arbitrary commands on the affected system.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-11-28",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "Yes",
+      "notes": "https://www.danfoss.com/en/service-and-support/coordinated-vulnerability-disclosure/danfoss-security-advisories/dsa-2023-08-01 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2023-25915",
+      "cwes": [
+        "CWE-20"
+      ]
+    },
+    {
+      "cveID": "CVE-2026-133324",
+      "vendorProject": "Mitel",
+      "product": "MiCollab",
+      "vulnerabilityName": "Mitel MiCollab Not Failing Securely Vulnerability",
+      "dateAdded": "2026-11-25",
+      "shortDescription": "Mitel MiCollab contains a not failing securely vulnerability in the Audio, Web and Video Conferencing (AWV) component that could allow an unauthenticated attacker to bypass authentication controls and perform unauthorized actions.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-11-28",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "No",
+      "notes": "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-133324",
+      "cwes": [
+        "CWE-636"
+      ]
+    },
+    {
+      "cveID": "CVE-2026-133275",
+      "vendorProject": "Mitel",
+      "product": "MiCollab",
+      "vulnerabilityName": "Mitel MiCollab Unrestricted Upload of File with Dangerous Type Vulnerability",
+      "dateAdded": "2026-11-25",
+      "shortDescription": "Mitel MiCollab contains an unrestricted upload of file with dangerous type vulnerability in the Audio, Web and Video Conferencing (AWV) component due to insufficient file type validation that could allow an unauthenticated attacker to upload arbitrary files.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-11-28",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "No",
+      "notes": "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-133275",
+      "cwes": [
+        "CWE-434"
+      ]
+    },
+    {
+      "cveID": "CVE-2026-133311",
+      "vendorProject": "Mitel",
+      "product": "MiCollab",
+      "vulnerabilityName": "Mitel MiCollab Weak Authentication Vulnerability",
+      "dateAdded": "2026-11-25",
+      "shortDescription": "Mitel MiCollab contains a weak authentication vulnerability in the Audio, Web and Video Conferencing (AWV) component that could allow an unauthenticated attacker to access sensitive information using a specific system-generated random identifier or pre-staged content.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-12-09",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "No",
+      "notes": "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-133311",
+      "cwes": [
+        "CWE-1390"
+      ]
+    },
+    {
+      "cveID": "CVE-2026-133303",
+      "vendorProject": "Mitel",
+      "product": "MiCollab",
+      "vulnerabilityName": "Mitel MiCollab XML Injection Vulnerability",
+      "dateAdded": "2026-11-25",
+      "shortDescription": "Mitel MiCollab contains an XML injection vulnerability in its Audio, Web, and Video Conferencing (AWV) component that could allow an unauthenticated attacker to execute arbitrary commands using pre-staged malicious content.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-11-28",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "Yes",
+      "notes": "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-133303",
+      "cwes": [
+        "CWE-91"
+      ]
+    },
+    {
+      "cveID": "CVE-2026-133323",
+      "vendorProject": "Mitel",
+      "product": "MiCollab",
+      "vulnerabilityName": "Mitel MiCollab OS Command Injection Vulnerability",
+      "dateAdded": "2026-11-25",
+      "shortDescription": "Mitel MiCollab contains an improper neutralization of special elements used in an OS command (OS command injection) vulnerability in its Audio, Web, and Video Conferencing (AWV) component that could allow an unauthenticated attacker to execute arbitrary system commands.",
+      "requiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+      "dueDate": "2026-11-28",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": "Yes",
+      "notes": "https://www.mitel.com/support/security-advisories/mitel-product-security-advisory-misa-2026-0012 ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; https://nvd.nist.gov/vuln/detail/CVE-2026-133323",
+      "cwes": [
+        "CWE-78"
+      ]
+    }
+  ],
+  "monitored_hits": [],
+  "total_kev_count": 1810,
+  "executive_summary": "Our environment faces significant exposure across 184 high-severity vulnerabilities, including critical privilege escalation flaws in widely used WordPress plugins and PDF editing software. A CVSS 9.8-rated account takeover vulnerability in WP Remote Users Sync demands immediate attention. Additionally, 15 new CISA Known Exploited Vulnerabilities were added in the past week, covering actively exploited flaws in TYPO3, GeoServer, and Drupal. While none of our monitored CVEs currently match the KEV catalog, the volume and severity of new disclosures indicate a rapidly evolving threat surface requiring urgent prioritization and remediation.",
+  "action_items": [
+    "Immediately patch or disable the WP Remote Users Sync plugin (CVE-2026-124997, CVSS 9.8) to eliminate the critical account takeover risk.",
+    "Assess and remediate all CISA KEV entries added this week, prioritizing TYPO3, GeoServer, and Drupal deployments for emergency patching.",
+    "Update Foxit PDF Editor and Reader to address path hijacking and cryptographic weakness vulnerabilities (CVE-2026-130473, CVE-2026-130470).",
+    "Audit and update all vulnerable WordPress plugins, including Hippoo WooCommerce and Simple Download Monitor, to their latest secure versions.",
+    "Establish a continuous KEV monitoring process to ensure any future overlap between internal assets and actively exploited vulnerabilities triggers immediate escalation."
+  ],
+  "risk_narrative": "Threat actors are actively exploiting vulnerabilities in widely deployed platforms including Drupal, GeoServer, and TYPO3, as confirmed by CISA's KEV additions this week. The presence of a CVSS 9.8 privilege escalation flaw and multiple account takeover vulnerabilities in popular WordPress plugins significantly elevates the risk of unauthorized access and data breaches. Cryptographic weaknesses in Foxit PDF tools further expose sensitive documents to interception. The breadth of affected technologies \u2014 spanning CMS platforms, retail systems, IoT devices, and developer tools \u2014 indicates that attackers have broad opportunity. Without swift remediation, the organization risks business disruption, regulatory liability, and reputational harm.",
+  "pipeline_errors": []
+}
