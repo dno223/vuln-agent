@@ -1,9 +1,10 @@
 """
 SeptZen Site Dependency Vulnerability Watcher
 =============================================
-Reads DEPENDENCIES.md from the septzen-site repo, extracts all external
-packages and CDN dependencies, cross-references against NVD CVE database
-and CISA KEV catalog, and sends email alerts for any hits.
+Checks the septzen-site dependencies listed in SITE_DEPENDENCIES (kept in
+step with DEPENDENCIES.md in septzen-site) against OSV.dev (exact package and
+version), the NVD CVE database (filtered by CPE) and the CISA KEV catalog,
+and sends email alerts for any hits.
 
 Usage:
     python site_watcher.py                    # Run once
@@ -50,71 +51,97 @@ NVD_BASE_URL    = 'https://services.nvd.nist.gov/rest/json/cves/2.0'
 KEV_URL         = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
 
 # ── Dependency definitions ─────────────────────────────────────────────────────
-# Each entry maps to NVD CPE keywords and search terms.
-# Extend this list as new packages are added to DEPENDENCIES.md
+# Each dependency says HOW it is matched, so a CVE only counts when it is
+# about the exact thing the site runs:
+#
+#   osv  — packaged code (npm etc.). OSV.dev is queried with the ecosystem,
+#          package name and the exact pinned version, so only advisories that
+#          affect that version come back. Keep 'version' in step with
+#          DEPENDENCIES.md in septzen-site.
+#   cpe  — NVD keyword search, but a CVE is kept only if one of its NVD CPE
+#          match criteria starts with a prefix in 'cpe_prefixes'
+#          (e.g. 'cpe:2.3:a:cloudflare:'). CVEs that NVD has not analysed yet
+#          (no CPE configurations) go to report['unconfirmed'] instead of
+#          being counted as findings.
+#   none — nothing to scan (fonts, CDN-served assets). Listed for the
+#          dashboard and always counted as clean.
 
 SITE_DEPENDENCIES = [
     {
         'name': 'EmailJS Browser SDK',
-        'version': '4.x',
+        'version': '4.4.1',
         'type': 'npm',
+        'match': 'osv',
+        'ecosystem': 'npm',
         'package': '@emailjs/browser',
-        'nvd_keywords': ['emailjs'],
-        'cpe_keywords': ['emailjs'],
         'risk_context': 'Used in contact form and compliance checker lead gate — XSS or data exfil risk',
     },
     {
         'name': 'Cloudflare Pages',
         'version': 'managed',
         'type': 'hosting',
+        'match': 'cpe',
         'package': 'cloudflare-pages',
         'nvd_keywords': ['cloudflare pages', 'cloudflare workers'],
-        'cpe_keywords': ['cloudflare'],
+        'cpe_prefixes': ['cpe:2.3:a:cloudflare:', 'cpe:2.3:o:cloudflare:'],
         'risk_context': 'Hosting platform — supply chain or infrastructure compromise risk',
     },
     {
         'name': 'Cloudflare DNS over HTTPS API',
         'version': 'public',
         'type': 'api',
+        'match': 'cpe',
         'package': 'cloudflare-doh',
-        'nvd_keywords': ['cloudflare dns', 'dns over https'],
-        'cpe_keywords': ['cloudflare'],
+        'nvd_keywords': ['cloudflare dns', 'cloudflare 1.1.1.1'],
+        'cpe_prefixes': ['cpe:2.3:a:cloudflare:', 'cpe:2.3:o:cloudflare:'],
         'risk_context': 'Used in DMARC checker for live DNS lookups',
     },
     {
         'name': 'Bunny Fonts CDN',
         'version': 'latest',
         'type': 'cdn',
+        'match': 'none',
         'package': 'bunny-fonts',
-        'nvd_keywords': ['bunny fonts', 'fonts.bunny.net'],
-        'cpe_keywords': ['bunny fonts'],
         'risk_context': 'CDN font delivery via fonts.bunny.net — GDPR-compliant Google Fonts mirror',
     },
     {
         'name': 'Syne Font',
         'version': 'latest',
         'type': 'font',
+        'match': 'none',
         'package': 'syne',
-        'nvd_keywords': ['syne font'],
-        'cpe_keywords': ['syne'],
         'risk_context': 'Font asset via Bunny Fonts CDN',
     },
     {
         'name': 'JetBrains Mono Font',
         'version': 'latest',
         'type': 'font',
+        'match': 'none',
         'package': 'jetbrains-mono',
-        'nvd_keywords': ['jetbrains mono', 'jetbrains font'],
-        'cpe_keywords': ['jetbrains'],
         'risk_context': 'Font asset via Bunny Fonts CDN',
     },
 ]
 
+OSV_QUERY_URL = 'https://api.osv.dev/v1/query'
+
+# Used only when an OSV advisory has no CVE alias with an NVD score.
+GHSA_SEVERITY_SCORE = {
+    'CRITICAL': (9.0, 'CRITICAL'),
+    'HIGH':     (7.5, 'HIGH'),
+    'MODERATE': (5.5, 'MEDIUM'),
+    'MEDIUM':   (5.5, 'MEDIUM'),
+    'LOW':      (3.0, 'LOW'),
+}
+
 # ── NVD Client ────────────────────────────────────────────────────────────────
 
-def query_nvd(keyword: str, days_back: int = DAYS_BACK) -> list:
-    """Query NVD CVE API for a keyword within the last N days."""
-    headers = {'apiKey': NVD_API_KEY} if NVD_API_KEY else {}
+def _nvd_headers() -> dict:
+    return {'apiKey': NVD_API_KEY} if NVD_API_KEY else {}
+
+
+def query_nvd(keyword: str, days_back: int = DAYS_BACK) -> Optional[list]:
+    """Query NVD CVE API for a keyword within the last N days.
+    None means the query failed."""
     pub_start = (datetime.utcnow() - timedelta(days=days_back)).strftime('%Y-%m-%dT00:00:00.000')
     pub_end   = datetime.utcnow().strftime('%Y-%m-%dT23:59:59.999')
 
@@ -126,13 +153,26 @@ def query_nvd(keyword: str, days_back: int = DAYS_BACK) -> list:
     }
 
     try:
-        resp = requests.get(NVD_BASE_URL, params=params, headers=headers, timeout=30)
+        resp = requests.get(NVD_BASE_URL, params=params, headers=_nvd_headers(), timeout=30)
         resp.raise_for_status()
         data = resp.json()
         return data.get('vulnerabilities', [])
     except requests.RequestException as e:
         logger.warning(f'NVD query failed for "{keyword}": {e}')
-        return []
+        return None
+
+
+def query_nvd_cve(cve_id: str) -> Optional[dict]:
+    """Fetch a single CVE record from NVD by ID."""
+    try:
+        resp = requests.get(NVD_BASE_URL, params={'cveId': cve_id},
+                            headers=_nvd_headers(), timeout=30)
+        resp.raise_for_status()
+        vulns = resp.json().get('vulnerabilities', [])
+        return vulns[0] if vulns else None
+    except requests.RequestException as e:
+        logger.warning(f'NVD lookup failed for {cve_id}: {e}')
+        return None
 
 
 def parse_cvss(vuln_item: dict) -> tuple[Optional[float], str]:
@@ -142,13 +182,91 @@ def parse_cvss(vuln_item: dict) -> tuple[Optional[float], str]:
         # Try CVSS v3.1 first, then v3.0, then v2
         for version in ['cvssMetricV31', 'cvssMetricV30', 'cvssMetricV2']:
             if version in metrics and metrics[version]:
-                data = metrics[version][0]['cvssData']
+                entry    = metrics[version][0]
+                data     = entry['cvssData']
                 score    = data.get('baseScore', 0.0)
-                severity = data.get('baseSeverity', 'UNKNOWN')
+                # v2 keeps baseSeverity outside cvssData
+                severity = data.get('baseSeverity') or entry.get('baseSeverity', 'UNKNOWN')
                 return score, severity
     except (KeyError, IndexError):
         pass
     return None, 'UNKNOWN'
+
+
+def cpe_criteria(vuln_item: dict) -> list:
+    """All CPE match strings in an NVD record's configurations."""
+    out = []
+    for config in vuln_item.get('cve', {}).get('configurations', []) or []:
+        for node in config.get('nodes', []) or []:
+            for m in node.get('cpeMatch', []) or []:
+                if m.get('vulnerable', True) and m.get('criteria'):
+                    out.append(m['criteria'].lower())
+    return out
+
+
+def cpe_status(vuln_item: dict, prefixes: list) -> str:
+    """'match' if any CPE criterion starts with a prefix, 'no_match' if the
+    record has CPEs but none match, 'unanalysed' if it has none yet."""
+    criteria = cpe_criteria(vuln_item)
+    if not criteria:
+        return 'unanalysed'
+    prefixes = [p.lower() for p in prefixes]
+    if any(c.startswith(p) for c in criteria for p in prefixes):
+        return 'match'
+    return 'no_match'
+
+
+# ── OSV Client ────────────────────────────────────────────────────────────────
+
+def query_osv(ecosystem: str, package: str, version: str) -> Optional[list]:
+    """Return OSV advisories affecting exactly this package version.
+    None means the query failed (so the dep is not reported as clean)."""
+    body = {'package': {'name': package, 'ecosystem': ecosystem}, 'version': version}
+    try:
+        resp = requests.post(OSV_QUERY_URL, json=body, timeout=30)
+        resp.raise_for_status()
+        return resp.json().get('vulns', []) or []
+    except requests.RequestException as e:
+        logger.warning(f'OSV query failed for {ecosystem}:{package}@{version}: {e}')
+        return None
+
+
+def osv_to_finding(adv: dict, dep: dict, kev_catalog: dict) -> dict:
+    """Build a finding from an OSV advisory, scored from NVD where possible."""
+    aliases = adv.get('aliases', []) or []
+    cve_id  = next((a for a in aliases if a.startswith('CVE-')), None)
+    if adv.get('id', '').startswith('CVE-'):
+        cve_id = adv['id']
+
+    score, severity, score_source = None, 'UNKNOWN', None
+    if cve_id:
+        nvd = query_nvd_cve(cve_id)
+        if nvd:
+            score, severity = parse_cvss(nvd)
+            if score is not None:
+                score_source = 'nvd'
+    if score is None:
+        ghsa_sev = str((adv.get('database_specific') or {}).get('severity', '')).upper()
+        if ghsa_sev in GHSA_SEVERITY_SCORE:
+            score, severity = GHSA_SEVERITY_SCORE[ghsa_sev]
+            score_source = 'ghsa-severity'
+
+    display_id  = cve_id or adv.get('id', 'UNKNOWN')
+    description = adv.get('summary') or adv.get('details') or 'No description'
+    return {
+        'cve_id':       display_id,
+        'advisory_id':  adv.get('id'),
+        'description':  description[:300],
+        'score':        score,
+        'severity':     severity,
+        'score_source': score_source,
+        'published':    (adv.get('published') or '')[:10],
+        'is_kev':       display_id in kev_catalog,
+        'kev_detail':   kev_catalog.get(display_id, {}),
+        'dep_name':     dep['name'],
+        'dep_context':  dep['risk_context'],
+        'match_source': f"osv:{dep['ecosystem']}:{dep['package']}@{dep['version']}",
+    }
 
 
 # ── KEV Client ────────────────────────────────────────────────────────────────
@@ -168,8 +286,78 @@ def fetch_kev_catalog() -> dict:
 
 # ── Scanner ───────────────────────────────────────────────────────────────────
 
-def scan_dependencies(deps: list, days_back: int = DAYS_BACK) -> dict:
-    """Scan all dependencies against NVD and KEV. Returns structured report."""
+def _passes_threshold(score: Optional[float], min_cvss: float) -> bool:
+    return score is not None and score >= min_cvss
+
+
+def scan_dependency_osv(dep: dict, kev_catalog: dict, min_cvss: float) -> tuple[Optional[list], list]:
+    """Returns (findings, unconfirmed). findings is None if the query failed."""
+    advisories = query_osv(dep['ecosystem'], dep['package'], dep['version'])
+    if advisories is None:
+        return None, []
+    findings = []
+    for adv in advisories:
+        f = osv_to_finding(adv, dep, kev_catalog)
+        # A KEV-listed advisory is always reported, whatever its score.
+        if f['is_kev'] or _passes_threshold(f['score'], min_cvss):
+            findings.append(f)
+    return findings, []
+
+
+def scan_dependency_cpe(dep: dict, kev_catalog: dict, days_back: int,
+                        min_cvss: float) -> tuple[Optional[list], list]:
+    """NVD keyword search, kept only when the CVE's CPEs name this product.
+    findings is None if every NVD query for this dep failed."""
+    findings, unconfirmed, seen = [], [], set()
+    keywords = dep.get('nvd_keywords', [])
+    failed = 0
+    for keyword in keywords:
+        vulns = query_nvd(keyword, days_back)
+        if vulns is None:
+            failed += 1
+            continue
+        for v in vulns:
+            cve_id = v['cve']['id']
+            if cve_id in seen:
+                continue
+            seen.add(cve_id)
+
+            score, severity = parse_cvss(v)
+            if not _passes_threshold(score, min_cvss) and cve_id not in kev_catalog:
+                continue
+
+            status = cpe_status(v, dep.get('cpe_prefixes', []))
+            if status == 'no_match':
+                logger.info(f'  drop {cve_id}: CPEs do not name {dep["name"]}')
+                continue
+
+            description = v['cve'].get('descriptions', [{}])[0].get('value', 'No description')
+            entry = {
+                'cve_id':       cve_id,
+                'description':  description[:300],
+                'score':        score,
+                'severity':     severity,
+                'published':    v['cve'].get('published', '')[:10],
+                'is_kev':       cve_id in kev_catalog,
+                'kev_detail':   kev_catalog.get(cve_id, {}),
+                'dep_name':     dep['name'],
+                'dep_context':  dep['risk_context'],
+                'keyword':      keyword,
+                'match_source': 'nvd-cpe' if status == 'match' else 'nvd-keyword-unanalysed',
+            }
+            # KEV-listed CVEs are never parked as unconfirmed.
+            if status == 'match' or entry['is_kev']:
+                findings.append(entry)
+            else:
+                unconfirmed.append(entry)
+    if keywords and failed == len(keywords):
+        return None, []
+    return findings, unconfirmed
+
+
+def scan_dependencies(deps: list, days_back: int = DAYS_BACK,
+                      min_cvss: float = MIN_CVSS_SCORE) -> dict:
+    """Scan all dependencies against OSV / NVD and KEV. Returns structured report."""
     logger.info(f'Fetching CISA KEV catalog...')
     kev_catalog = fetch_kev_catalog()
     logger.info(f'KEV catalog loaded: {len(kev_catalog)} entries')
@@ -179,6 +367,8 @@ def scan_dependencies(deps: list, days_back: int = DAYS_BACK) -> dict:
         'scan_window_days': days_back,
         'total_deps': len(deps),
         'findings': [],
+        'unconfirmed': [],
+        'scan_errors': [],
         'summary': {
             'critical': 0,
             'high':     0,
@@ -186,51 +376,42 @@ def scan_dependencies(deps: list, days_back: int = DAYS_BACK) -> dict:
             'low':      0,
             'kev_hits': 0,
             'clean':    0,
+            'unconfirmed': 0,
         }
     }
 
     for dep in deps:
-        logger.info(f'Scanning: {dep["name"]}')
-        dep_findings = []
+        mode = dep.get('match', 'none')
+        logger.info(f'Scanning: {dep["name"]} ({mode})')
 
-        for keyword in dep['nvd_keywords']:
-            vulns = query_nvd(keyword, days_back)
-            for v in vulns:
-                cve_id      = v['cve']['id']
-                description = v['cve'].get('descriptions', [{}])[0].get('value', 'No description')
-                score, severity = parse_cvss(v)
-                is_kev      = cve_id in kev_catalog
-                published   = v['cve'].get('published', '')[:10]
+        if mode == 'osv':
+            dep_findings, dep_unconfirmed = scan_dependency_osv(dep, kev_catalog, min_cvss)
+            if dep_findings is None:
+                report['scan_errors'].append(dep['name'])
+                continue
+        elif mode == 'cpe':
+            dep_findings, dep_unconfirmed = scan_dependency_cpe(dep, kev_catalog, days_back, min_cvss)
+            if dep_findings is None:
+                report['scan_errors'].append(dep['name'])
+                continue
+        else:
+            dep_findings, dep_unconfirmed = [], []
 
-                if score is None or score < MIN_CVSS_SCORE:
-                    continue
-
-                finding = {
-                    'cve_id':      cve_id,
-                    'description': description[:300],
-                    'score':       score,
-                    'severity':    severity,
-                    'published':   published,
-                    'is_kev':      is_kev,
-                    'kev_detail':  kev_catalog.get(cve_id, {}),
-                    'dep_name':    dep['name'],
-                    'dep_context': dep['risk_context'],
-                    'keyword':     keyword,
-                }
-                dep_findings.append(finding)
-
-                # Update summary counts
-                sev = severity.upper()
-                if sev == 'CRITICAL':   report['summary']['critical'] += 1
-                elif sev == 'HIGH':     report['summary']['high']     += 1
-                elif sev == 'MEDIUM':   report['summary']['medium']   += 1
-                else:                   report['summary']['low']      += 1
-                if is_kev:              report['summary']['kev_hits'] += 1
+        for f in dep_findings:
+            sev = str(f['severity']).upper()
+            if sev == 'CRITICAL':   report['summary']['critical'] += 1
+            elif sev == 'HIGH':     report['summary']['high']     += 1
+            elif sev == 'MEDIUM':   report['summary']['medium']   += 1
+            else:                   report['summary']['low']      += 1
+            if f['is_kev']:         report['summary']['kev_hits'] += 1
 
         if not dep_findings:
             report['summary']['clean'] += 1
 
         report['findings'].extend(dep_findings)
+        report['unconfirmed'].extend(dep_unconfirmed)
+
+    report['summary']['unconfirmed'] = len(report['unconfirmed'])
 
     # Sort: KEV first, then by CVSS score descending
     report['findings'].sort(key=lambda x: (not x['is_kev'], -(x['score'] or 0)))
@@ -239,12 +420,31 @@ def scan_dependencies(deps: list, days_back: int = DAYS_BACK) -> dict:
         f"Scan complete — {len(report['findings'])} findings | "
         f"Critical: {report['summary']['critical']} | "
         f"High: {report['summary']['high']} | "
-        f"KEV: {report['summary']['kev_hits']}"
+        f"KEV: {report['summary']['kev_hits']} | "
+        f"Unconfirmed: {report['summary']['unconfirmed']} | "
+        f"Errors: {len(report['scan_errors'])}"
     )
     return report
 
 
 # ── Email Alert ───────────────────────────────────────────────────────────────
+
+def _extra_notes_html(report: dict) -> str:
+    """Small notes for CVEs NVD has not analysed yet and for failed lookups."""
+    parts = []
+    unconfirmed = report.get('unconfirmed', [])
+    if unconfirmed:
+        ids = ', '.join(f"{u['cve_id']} ({u['dep_name']})" for u in unconfirmed[:10])
+        parts.append(
+            f"<p style='color:#7a96b0;font-size:12px;font-family:monospace;margin-top:16px;'>"
+            f"Not counted, NVD has not analysed affected products yet: {ids}</p>")
+    errors = report.get('scan_errors', [])
+    if errors:
+        parts.append(
+            f"<p style='color:#f59e0b;font-size:12px;font-family:monospace;margin-top:8px;'>"
+            f"Lookup failed, not checked this run: {', '.join(errors)}</p>")
+    return ''.join(parts)
+
 
 def build_email_html(report: dict) -> str:
     """Build HTML email body for vulnerability report."""
@@ -253,7 +453,11 @@ def build_email_html(report: dict) -> str:
     scan_date = report['generated_at'][:10]
     total     = len(findings)
 
-    if total == 0:
+    if total == 0 and report.get('scan_errors'):
+        status_color = '#f59e0b'
+        status_text  = 'INCOMPLETE'
+        status_desc  = 'No findings, but some dependencies could not be checked this run.'
+    elif total == 0:
         status_color = '#10b981'
         status_text  = 'ALL CLEAR'
         status_desc  = 'No vulnerabilities found in your site dependencies this week.'
@@ -357,10 +561,12 @@ def build_email_html(report: dict) -> str:
     {"<p style='color:#7a96b0;font-size:12px;font-family:monospace;margin-top:8px;'>Showing top 20 of " + str(total) + " findings. Run locally for full report.</p>" if total > 20 else ""}
     '''}
 
+    {_extra_notes_html(report)}
+
     <!-- Footer -->
     <div style="margin-top:40px;padding-top:20px;border-top:1px solid #0e2845;font-family:monospace;font-size:11px;color:#7a96b0;">
       <div>SeptZen Automated Vulnerability Watcher · septzen.com</div>
-      <div style="margin-top:4px;">Sources: NVD API (NIST) · CISA KEV Catalog · Min CVSS: {MIN_CVSS_SCORE}</div>
+      <div style="margin-top:4px;">Sources: OSV.dev · NVD API (NIST) · CISA KEV Catalog · Min CVSS: {MIN_CVSS_SCORE}</div>
       <div style="margin-top:4px;">To adjust scan settings, edit VULN_DAYS_BACK and MIN_CVSS_SCORE in your .env</div>
     </div>
 
@@ -375,7 +581,7 @@ def send_alert_email(report: dict, dry_run: bool = False) -> bool:
     summary  = report['summary']
     total    = len(findings)
 
-    subject_prefix = '🔴' if (summary['critical'] > 0 or summary['kev_hits'] > 0) else '🟡' if total > 0 else '🟢'
+    subject_prefix = '🔴' if (summary['critical'] > 0 or summary['kev_hits'] > 0) else '🟡' if (total > 0 or report.get('scan_errors')) else '🟢'
     subject = f"{subject_prefix} SeptZen Site Vuln Report — {total} finding{'s' if total != 1 else ''} ({report['generated_at'][:10]})"
 
     html_body = build_email_html(report)
@@ -435,7 +641,7 @@ def main():
     logger.info(f'Scanning {len(SITE_DEPENDENCIES)} dependencies | Last {args.days} days | Min CVSS {args.min_cvss}')
     logger.info('=' * 60)
 
-    report = scan_dependencies(SITE_DEPENDENCIES, days_back=args.days)
+    report = scan_dependencies(SITE_DEPENDENCIES, days_back=args.days, min_cvss=args.min_cvss)
     save_report(report, args.output)
 
     if not args.no_email:
