@@ -1,29 +1,29 @@
 # Vulnerability Intelligence Report
 
 **Date:** 2026-12-16  
-**Generated:** 2026-12-16T03:29:01Z  
+**Generated:** 2026-12-16T18:39:33Z  
 
 ---
 
 ## Executive Summary
 
-Our environment faces significant exposure from 264 high-severity vulnerabilities, including critical flaws in MIT Kerberos 5 affecting authentication infrastructure and multiple WordPress plugin vulnerabilities enabling remote code execution, SQL injection, and authentication bypass. Thirteen new CISA Known Exploited Vulnerabilities were added this week across widely deployed platforms including VMware vCenter, Fortinet, and JetBrains TeamCity, signaling active threat actor exploitation. Immediate patching and compensating controls are required to protect identity infrastructure and web-facing assets.
+Our environment faces critical exposure across 441 high-severity vulnerabilities, including a CVSS 9.9 privilege escalation in the Compliance Operator and a CVSS 9.8 server-side request forgery in MistServer. Thirty-four new entries were added to CISA's Known Exploited Vulnerabilities catalog this week, and one monitored CVE affecting Cisco ASA and FTD firewall software has an imminent remediation deadline of December 19, 2026. Attackers are actively exploiting vulnerabilities across Apple, Google Chrome, SAP, and Cisco platforms. Immediate action is required to prevent unauthorized privilege escalation, data exfiltration, and network perimeter compromise.
 
 ---
 
 ## Risk Narrative
 
-Threat actors are actively exploiting vulnerabilities across identity, virtualization, and DevOps platforms based on this week's CISA KEV additions. Kerberos flaws expose core authentication infrastructure to denial-of-service and privilege escalation, potentially enabling lateral movement across the enterprise. WordPress vulnerabilities present serious risk to web properties, with remote code execution and authentication bypass capable of leading to full site compromise and data exfiltration. The combination of identity infrastructure attacks and web-layer exploitation represents a layered threat posture that could facilitate persistent access and significant operational or reputational damage if left unaddressed.
+The current threat landscape reflects active exploitation of vulnerabilities across enterprise-grade platforms including Cisco firewalls, SAP ERP systems, and Microsoft Windows components. The addition of 34 CVEs to the CISA KEV catalog in a single week signals accelerated attacker activity. Critical-severity flaws enabling unauthenticated SSRF and privilege escalation represent direct pathways to full environment compromise. Broken access controls in identity and security management tools amplify the blast radius of any breach. With a monitored Cisco firewall CVE already under active exploitation and facing an imminent deadline, failure to act swiftly risks network perimeter failure, regulatory non-compliance, and potential data loss impacting business continuity and customer trust.
 
 ---
 
 ## Prioritized Action Items
 
-1. Patch all MIT Kerberos 5 installations to version 1.22.4 or later immediately to remediate KDC crash, memory exhaustion, and PAC validation flaws being actively targeted.
-2. Assess and remediate the 13 newly added CISA KEV entries — prioritizing VMware vCenter and Fortinet FortiAnalyzer/FortiManager — within 24-48 hours per CISA binding guidance.
-3. Audit and update all WordPress plugins, especially those with known RCE, SQL injection, and authentication bypass vulnerabilities, or temporarily disable until patches are applied.
-4. Isolate and restrict network access to Kerberos Key Distribution Centers to minimize exposure from unauthenticated denial-of-service and cross-realm ticket forgery attacks.
-5. Accelerate vulnerability scanning cadence and ensure KEV catalog monitoring is configured to alert on any future matches within monitored asset inventory.
+1. Patch CVE-2026-131524 in Cisco ASA and FTD software immediately, as the CISA KEV remediation deadline is December 19, 2026.
+2. Remediate CVE-2026-152697 (CVSS 9.9) in the Compliance Operator to eliminate the critical privilege escalation risk posed by malicious custom resources.
+3. Address CVE-2026-143980 (CVSS 9.8) in MistServer by upgrading to version 3.13.1 or later to close the unauthenticated SSRF attack vector.
+4. Apply patches for all five newly added CISA KEV entries, prioritizing CVE-2026-120017 in SAP NetWeaver and CVE-2025-29927 in Vercel Next.js due to broad enterprise deployment.
+5. Remediate CVE-2026-145711 and CVE-2026-151562 to address privilege escalation in Windows Admin Center and broken access control in Cognito user pool configurations.
 
 ---
 
@@ -31,128 +31,6 @@ Threat actors are actively exploiting vulnerabilities across identity, virtualiz
 
 | CVE ID | CVSS | Published | Description |
 |--------|------|-----------|-------------|
-| CVE-2026-111423 | 8.2 | 2026-12-15 | MIT krb5 (aka Kerberos 5) 1.21 through 1.22.x before 1.22.3 can improperly treat PACs as verified due to a logic error w |
-| CVE-2026-137717 | 8.6 | 2026-12-15 | In MIT krb5 (aka Kerberos 5) 1.10 through 1.22.x before 1.22.4, an unauthenticated attacker can crash the KDC by exhaust |
-| CVE-2026-141368 | 7.2 | 2026-12-15 | The Advanced Product Fields (Product Addons) for WooCommerce plugin for WordPress is vulnerable to Stored Cross-Site Scr |
-| CVE-2026-144258 | 7.2 | 2026-12-15 | The WowAddons – Product Addons and Product Options With Custom Fields plugin for WordPress is vulnerable to Stored Cross |
-| CVE-2026-144713 | 8.2 | 2026-12-15 | In MIT krb5 (aka Kerberos 5) 1.8 through 1.22.x before 1.22.4, an attacker with control of a Kerberos realm connected to |
-| CVE-2026-144714 | 8.6 | 2026-12-15 | In MIT krb5 (aka Kerberos 5) before 1.22.4, an authenticated attacker can exhaust the memory resources of a KDC via a si |
-| CVE-2026-146632 | 7.1 | 2026-12-15 | The WP All Export – User Export Add-On plugin for WordPress is vulnerable to Remote Code Execution in all versions up to |
-| CVE-2026-146736 | 7.5 | 2026-12-15 | The KiviCare – Clinic & Patient Management System (EHR) plugin for WordPress is vulnerable to generic SQL Injection via  |
-| CVE-2026-149544 | 8.8 | 2026-12-15 | The Master Addons for Elementor – Elementor Addons, Widgets, Mega Menu Builder, Popup Builder, Widget Builder & Template |
-| CVE-2026-149586 | 7.5 | 2026-12-15 | The Groundhogg — AI CRM, Newsletters, and Marketing Automation plugin for WordPress is vulnerable to Authentication Bypa |
-| CVE-2026-149587 | 7.5 | 2026-12-15 | The PixelYourSite – Your smart PIXEL (TAG) & API Manager plugin for WordPress is vulnerable to unauthorized modification |
-| CVE-2026-149698 | 8.8 | 2026-12-15 | The Post Type Transfer plugin for WordPress is vulnerable to PHP Object Injection in all versions up to, and including,  |
-| CVE-2026-150449 | 8.1 | 2026-12-15 | The Location Weather plugin for WordPress is vulnerable to Missing Authorization in versions up to, and including, 3.1.3 |
-| CVE-2026-151536 | 7.3 | 2026-12-15 | A flaw has been found in vraj404 Criminal-Management-System up to 2808d057e7ddc5295519a487365b0cacfd0ba8c4. This issue a |
-| CVE-2026-151540 | 7.5 | 2026-12-15 | A vulnerability was identified in D-Link R15 1.22.01. This affects an unknown function of the file /bin/httpd of the com |
-| CVE-2026-151557 | 7.3 | 2026-12-15 | A vulnerability was detected in AllskyTeam Allsky up to 2026.10.01_01. Affected by this issue is the function DisplayAll |
-| CVE-2026-151558 | 7.3 | 2026-12-15 | A flaw has been found in AllskyTeam Allsky up to 2026.10.01_01. This affects the function initialize_variables of the fi |
-| CVE-2026-151559 | 7.3 | 2026-12-15 | A vulnerability has been found in AllskyTeam Allsky up to 2026.10.01_01. This vulnerability affects the function quoteIt |
-| CVE-2026-83529 | 9.8 | 2026-12-15 | The Front End Users plugin for WordPress is vulnerable to privilege escalation via account takeover in all versions up t |
-| CVE-2025-12179 | 8.1 | 2026-12-15 | The Roneous - Creative Multi-Purpose WordPress Theme theme for WordPress is vulnerable to Local File Inclusion in all ve |
-| CVE-2026-118058 | 7.2 | 2026-12-15 | The Testimonial – Testimonial Slider and Showcase Plugin plugin for WordPress is vulnerable to Stored DOM-Based Cross-Si |
-| CVE-2026-120523 | 9.8 | 2026-12-15 | The UserPro - Community and User Profile WordPress Plugin plugin for WordPress is vulnerable to Privilege Escalation in  |
-| CVE-2026-125002 | 7.2 | 2026-12-15 | The Simply Static – The Static Site Generator plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the  |
-| CVE-2026-135662 | 7.2 | 2026-12-15 | The wpuntexturize plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'comment' parameter in all v |
-| CVE-2026-136532 | 7.2 | 2026-12-15 | The Checkout Field Manager (Checkout Manager) for WooCommerce plugin for WordPress is vulnerable to Stored Cross-Site Sc |
-| CVE-2026-137121 | 7.2 | 2026-12-15 | The Testimonial – Testimonial Slider and Showcase Plugin plugin for WordPress is vulnerable to Stored Cross-Site Scripti |
-| CVE-2026-142461 | 7.5 | 2026-12-15 | The Sunshine Photo Cart – Client Photo Gallery & Photo Proofing for Photographers plugin for WordPress is vulnerable to  |
-| CVE-2026-151564 | 7.3 | 2026-12-15 | A vulnerability was identified in Tencent RapidJSON 1.1.0. The affected element is the function GenericSchemaValidator:: |
-| CVE-2026-151566 | 7.1 | 2026-12-15 | A weakness has been identified in e-m-b-a emba up to 2.0.5-ice-edt. This affects the function radare_decompilation of th |
-| CVE-2026-152117 | 7.5 | 2026-12-15 | In the Zephyr TCP stack, tcp_queue_recv_data() trims overlapping data from the out-of-order reassembly queue using an of |
-| CVE-2026-102440 | 9.9 | 2026-12-15 | An out-of-bounds write vulnerability (CWE-787) in the Matter bridge service of the Bosch Smart Home Controller II (BSHC2 |
-| CVE-2026-104731 | 8.1 | 2026-12-15 | The Realtyna Organic IDX plugin + WPL Real Estate plugin for WordPress is vulnerable to arbitrary file deletion due to i |
-| CVE-2026-110006 | 8.8 | 2026-12-15 | The Kids Online Store theme for WordPress is vulnerable to Arbitrary File Upload in all versions up to, and including, 1 |
-| CVE-2026-111742 | 8.8 | 2026-12-15 | The Mobile Repair Zone theme for WordPress is vulnerable to arbitrary file upload due to a missing capability check and  |
-| CVE-2026-111743 | 8.8 | 2026-12-15 | The Hotel Booking Lite theme for WordPress is vulnerable to arbitrary file upload in versions up to, and including, 2.5. |
-| CVE-2026-116521 | 7.2 | 2026-12-15 | The Shutter Reloaded plugin for WordPress is vulnerable to Stored DOM-Based Cross-Site Scripting via the 'comment (title |
-| CVE-2026-119789 | 9.1 | 2026-12-15 | A flaw was found in kubev2v/forklift, the upstream of Red Hat Migration Toolkit for Virtualization (MTV). A Provider's s |
-| CVE-2026-136770 | 7.5 | 2026-12-15 | In Eclipse Mojarra versions 2.3.3.102 through 4.0.31, 4.1.0 through 4.1.22 and 5.0.0-M1 through 5.0.0-M14, an applicatio |
-| CVE-2026-139814 | 7.7 | 2026-12-15 | A flaw was found in Migration Toolkit for Virtualization (MTV) in the forklift-api component. The admission webhook serv |
-| CVE-2026-149352 | 9.9 | 2026-12-15 | An enrolled client system passes an XPath filter that the connector evaluates with document access enabled. Through it t |
-| CVE-2026-149353 | 10.0 | 2026-12-15 | The alternative login for the factory reset accepts a
-fixed response outside the reset window. An unauthenticated attack |
-| CVE-2026-149355 | 8.6 | 2026-12-15 | Shopware 6 contained an SQL injection vulnerability in
-the Store API. An unauthenticated remote attacker with a valid Sa |
-| CVE-2026-151568 | 10.0 | 2026-12-15 | A flaw has been found in D-Link DIR-505L 1.03.B07. Affected by this vulnerability is an unknown functionality of the com |
-| CVE-2026-151570 | 8.3 | 2026-12-15 | A vulnerability was found in Linksys WRT320N 1.0.05.002. This affects an unknown part of the file /tmUnblock.cgi of the  |
-| CVE-2026-151571 | 10.0 | 2026-12-15 | A vulnerability was determined in D-Link DIR-651 1.10NA B02. This vulnerability affects unknown code of the file /mp_mod |
-| CVE-2026-151616 | 9.9 | 2026-12-15 | A vulnerability has been found in D-Link DIR-651 1.10NA B02. Affected is the function callback_ccp_get_set of the file / |
-| CVE-2026-151619 | 9.1 | 2026-12-15 | A vulnerability was identified in D-Link DIR-651 1.10NA B02. This affects the function callback_ccp_cfg_op of the file / |
-| CVE-2026-151621 | 10.0 | 2026-12-15 | A weakness has been identified in Belkin F7D4301 1.00.30. This issue affects some unknown processing of the component HT |
-| CVE-2026-151635 | 7.5 | 2026-12-15 | The Groundhogg — AI CRM, Newsletters, and Marketing Automation plugin for WordPress is vulnerable to Local File Inclusio |
-| CVE-2026-152130 | 7.2 | 2026-12-15 | The Directorist plugin for WordPress is vulnerable to PHP Object Injection in all versions up to and including 8.7.3, th |
-| CVE-2026-10541 | 7.2 | 2026-12-15 | A SQL vulnerability exists in the MACH SCM server that may allow an attacker to submit a specially crafted SQL query usi |
-| CVE-2026-120742 | 7.2 | 2026-12-15 | The AMP for WP – Accelerated Mobile Pages plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'com |
-| CVE-2026-126700 | 7.2 | 2026-12-15 | The AMP for WP – Accelerated Mobile Pages plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'com |
-| CVE-2026-129701 | 9.8 | 2026-12-15 | Improper Verification of Cryptographic Signature vulnerability in the encrypted JWT support of Apache Grails Spring Secu |
-| CVE-2026-136892 | 7.2 | 2026-12-15 | The AMP for WP – Accelerated Mobile Pages plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'com |
-| CVE-2026-146565 | 7.5 | 2026-12-15 | In Eclipse Mojarra versions 2.3.3.102 through 4.0.31, 4.1.0 through 4.1.22 and 5.0.0-M1 through 5.0.0-M14, the "con" req |
-| CVE-2026-150196 | 7.5 | 2026-12-15 | In JetBrains Exposed before 1.6.2 an SQL injection via string literals was possible on MySQL and MariaDB |
-| CVE-2026-150197 | 7.5 | 2026-12-15 | In JetBrains Exposed before 1.6.2 an SQL injection was possible via query comment content |
-| CVE-2026-151622 | 10.0 | 2026-12-15 | A security vulnerability has been detected in Linksys WRT54GL 4.30.18. Impacted is an unknown function of the component  |
-| CVE-2026-151623 | 10.0 | 2026-12-15 | A vulnerability was detected in Linksys E2500 2.0.00.001. The affected element is an unknown function of the component h |
-| CVE-2026-151718 | 7.8 | 2026-12-15 | A flaw was found in Evince. The DVI backend’s TFM/OFM, GF, VF, and PK font parsers mishandle attacker-controlled lengths |
-| CVE-2026-151937 | 10.0 | 2026-12-15 | A security flaw has been discovered in DrayTek Vigor2962, Vigor2962P, Vigor3910, Vigor3912 and Vigor3912S up to 4.4.6.3. |
-| CVE-2026-151994 | 9.8 | 2026-12-15 | A vulnerability was detected in D-Link AQUILA PRO AI M32 1.03.01/1.10B02. This issue affects some unknown processing of  |
-| CVE-2026-58221 | 8.8 | 2026-12-15 | A flaw was found in Samba Active Directory Domain Controller (AD DC). Improper authorization checks allow an authenticat |
-| CVE-2026-115228 | 7.5 | 2026-12-15 | Time-of-check time-of-use (TOCTOU) race condition vulnerability in TÜBİTAK BİLGEM Yazılım Teknolojileri Araştırma Enstit |
-| CVE-2026-133313 | 8.1 | 2026-12-15 | NVIDIA Isaac GR00T for Linux contains a vulnerability where an attacker could cause an untrusted pointer dereference. A  |
-| CVE-2026-133314 | 7.8 | 2026-12-15 | NVIDIA Cosmos for Linux contains a vulnerability where an attacker could cause a deserialization of untrusted data. A su |
-| CVE-2026-133315 | 9.8 | 2026-12-15 | NVIDIA Cosmos for Linux contains a vulnerability where an attacker could cause a deserialization of untrusted data. A su |
-| CVE-2026-135219 | 7.8 | 2026-12-15 | In Eclipse Theia versions 1.65.0 up to but not including 1.78.0, the preference service does not enforce the declared sc |
-| CVE-2026-147768 | 7.8 | 2026-12-15 | NVIDIA NeMo Automodel contains a vulnerability where an attacker could cause deserialization of untrusted data. A succes |
-| CVE-2026-151049 | 8.8 | 2026-12-15 | Invalid pointer in the Layout: Generated Content, Lists, and Counters component. This vulnerability was fixed in Firefox |
-| CVE-2026-152158 | 10.0 | 2026-12-15 | A vulnerability was detected in Netis NC63 3.0.0.3327. Affected is the function FUN_0040e460 of the file /bin/netis.cgi. |
-| CVE-2026-24256 | 7.0 | 2026-12-15 | NVIDIA Isaac Sim contains a vulnerability in how it processes user-controlled input. A successful exploit of this vulner |
-| CVE-2026-67464 | 7.5 | 2026-12-15 | NVIDIA Isaac Sim contains a vulnerability where an attacker could cause unsafe deserialization of untrusted data. A succ |
-| CVE-2025-33021 | 10.0 | 2026-12-15 | An input validation vulnerability was discovered in ZTS' CLI and SFTP Log Services. The vulnerability could potentially  |
-| CVE-2026-112932 | 7.8 | 2026-12-15 | The led_write_channels() system call verifier z_vrfy_led_write_channels() in drivers/led/led_handlers.c checked the devi |
-| CVE-2026-146477 | 8.7 | 2026-12-15 | An authentication bypass vulnerability in Security Management Servers and Multi-Domain Servers could expose Remote Acces |
-| CVE-2026-152159 | 10.0 | 2026-12-15 | A flaw has been found in Netis NC63 up to 3.0.0.3327. Affected by this vulnerability is the function FUN_0040f7f4 of the |
-| CVE-2026-152160 | 10.0 | 2026-12-15 | A vulnerability has been found in Netis NC63 3.0.0.3327. Affected by this issue is some unknown functionality of the com |
-| CVE-2026-152161 | 10.0 | 2026-12-15 | A vulnerability was found in Netis NC63 3.0.0.3327. This affects the function tools_set of the file /bin/netis.cgi of th |
-| CVE-2026-5421 | 9.6 | 2026-12-15 | A SSRF vulnerability was identified in Nokia NPC SBI Service. The exploitation of the vulnerability could lead to remote |
-| CVE-2026-112206 | 7.5 | 2026-12-15 | A flaw was found in the Pushed Authorization Request (PAR) endpoint of the Keycloak identity and access management serve |
-| CVE-2026-114461 | 8.1 | 2026-12-15 | A flaw was found in the WebAuthn Passwordless Authenticator component of Keycloak, which provides secure, password-free  |
-| CVE-2026-127227 | 9.6 | 2026-12-15 | A flaw was found in Keycloak. When completing an identity provider broker login flow, Keycloak records that the flow was |
-| CVE-2026-133222 | 7.4 | 2026-12-15 | A flaw was found in Keycloak. When an external identity provider is configured as link-only to connect accounts without  |
-| CVE-2026-133227 | 7.4 | 2026-12-15 | A flaw was found in Keycloak. When default email delivery settings are used, Keycloak converts recipient domain names co |
-| CVE-2026-133431 | 7.2 | 2026-12-15 | A flaw was found in Keycloak. An authenticated user in the master realm with impersonation permissions can achieve privi |
-| CVE-2026-133434 | 8.1 | 2026-12-15 | A flaw was found in Keycloak. Its client registration endpoints rely on a separate verification process that fails to ch |
-| CVE-2026-135100 | 7.2 | 2026-12-15 | A flaw was found in the client registration endpoint of Keycloak, an identity and access management solution. Keycloak u |
-| CVE-2026-146956 | 7.5 | 2026-12-15 | Improper
-symbolic link handling in the clipboard file transfer functionality of
-TeamViewer for macOS prior version 15.85 |
-| CVE-2026-146958 | 7.0 | 2026-12-15 | A heap-based buffer overflow vulnerability
-in the TeamViewer Audio kernel driver, included in TeamViewer Full Client and |
-| CVE-2026-152162 | 9.9 | 2026-12-15 | A vulnerability was determined in Trendnet TEW-635BRM 1.00.1C. This vulnerability affects the function Edit of the file  |
-| CVE-2026-152163 | 10.0 | 2026-12-15 | A vulnerability was identified in D-Link DIR-629 1.03.B01. This issue affects the function ssdpcgi_main of the file /htd |
-| CVE-2026-152164 | 10.0 | 2026-12-15 | A security flaw has been discovered in D-Link AQUILA PRO AI M60 1.20.B02/1.87.01. Impacted is an unknown function of the |
-| CVE-2026-152213 | 7.7 | 2026-12-15 | Source review identified potential event interception in Kogito Serverless Operator. Tenant-supplied Knative broker name |
-| CVE-2026-152625 | 7.4 | 2026-12-15 | Pangolin 1.5.0 before 1.27.0 contains a missing authentication vulnerability in the internal API server that allows atta |
-| CVE-2026-152628 | 8.5 | 2026-12-15 | Pangolin before 1.27.2 contains a server-side request forgery vulnerability that allows organization administrators to e |
-| CVE-2026-152629 | 8.3 | 2026-12-15 | PowerDNS-Admin before 2026.11.0 contains an authorization bypass vulnerability in the api_zone_subpath_forward route tha |
-| CVE-2026-152633 | 7.5 | 2026-12-15 | aioquic before 1.8.0 contains an uncontrolled resource allocation vulnerability in H3Connection._decode_headers() that a |
-| CVE-2026-152634 | 9.1 | 2026-12-15 | Schmitech ORBIT before 2.23.1 contains an authentication bypass vulnerability that allows remote unauthenticated attacke |
-| CVE-2026-152635 | 7.3 | 2026-12-15 | Schmitech ORBIT before 2.23.2 contains a missing authentication vulnerability in the /ws/voice/{adapter_name} WebSocket  |
-| CVE-2026-152636 | 7.2 | 2026-12-15 | Schmitech ORBIT through 2.23.2 contains a privilege escalation vulnerability that allows authenticated non-admin operato |
-| CVE-2026-152637 | 8.1 | 2026-12-15 | GoDoxy 0.35.2 before 0.35.3 contains an authentication bypass by spoofing vulnerability in the ForwardAuth middleware th |
-| CVE-2026-152638 | 9.1 | 2026-12-15 | EDM115 unzip-bot before 7.4.1 contains a path traversal vulnerability in the thumbrename rename callback that lets Teleg |
-| CVE-2026-152644 | 7.1 | 2026-12-15 | Contao 4.0.0 before 5.3.56, 5.4.0 before 5.7.19, and 6.0.0 before 6.0.9 contains an incorrect authorization vulnerabilit |
-| CVE-2026-152749 | 9.6 | 2026-12-15 | Source review identified potential cross-tenant security-policy manipulation in Security Profiles Operator. Tenant-autho |
-| CVE-2026-112349 | 9.8 | 2026-12-15 | Imperial College London WACC Reference Compiler, as deployed prior to the December 2026 sandboxing of emulated programs, |
-| CVE-2026-135103 | 7.5 | 2026-12-15 | Uncontrolled Resource Consumption vulnerability in Apache Tomcat during parsing of h2c connection preface can lead to a  |
-| CVE-2026-136450 | 7.5 | 2026-12-15 | Insertion of sensitive information into Externally-Accessible file or directory vulnerability in Apache Tomcat due to mi |
-| CVE-2026-147407 | 7.4 | 2026-12-15 | Netty's PEM certificate loading does not honor the trust settings in OpenSSL `TRUSTED CERTIFICATE` blocks. `PemReader` a |
-| CVE-2026-147409 | 7.0 | 2026-12-15 | A race condition in `AdaptivePoolingAllocator` in `netty-buffer` can cause a pooled buffer to overrun its allocated rang |
-| CVE-2026-147410 | 7.5 | 2026-12-15 | The kqueue transport in Netty fails to handle a TCP connection that the client resets before the server accepts it. On m |
-| CVE-2026-147424 | 7.5 | 2026-12-15 | `UnpooledDirectByteBuf` and `UnpooledHeapByteBuf` in `netty-buffer` override the typed numeric accessors `setShort`, `se |
-| CVE-2026-150246 | 8.8 | 2026-12-15 | A flaw was found in shadow-utils. The prefix option processing in the account
-management utilities scans the full comman |
-| CVE-2026-152603 | 9.9 | 2026-12-15 | A vulnerability was detected in D-Link DIR-629 1.03.B01_CN. This issue affects the function pigwidgeoncgi_main of the fi |
-| CVE-2026-18389 | 8.6 | 2026-12-15 | A flaw was found in the Red Hat Dependency Analytics VS Code extension. The extension processes tool executable paths fr |
 | CVE-2026-127241 | 7.7 | 2026-12-15 | SolarWinds Observability Kubernetes collector was affected by an information disclosure vulnerability. A specific pod co |
 | CVE-2026-151562 | 8.8 | 2026-12-15 | Improperly controlled modification of user attributes in the Cognito user pool configuration in Media Resource Manager b |
 | CVE-2026-152697 | 9.9 | 2026-12-15 | A privilege escalation flaw was found in the Compliance Operator. A user with permission to create or modify certain Com |
@@ -293,6 +171,184 @@ management utilities scans the full comman |
 | CVE-2026-153082 | 7.8 | 2026-12-15 | Uncontrolled search path element in the optional Linux Log4j, Spring4Shell and Apache Commons Text scans of Cyberwatch V |
 | CVE-2026-152981 | 7.4 | 2026-12-16 | libEtPan through 2.0.1 contains an improper certificate validation vulnerability in mailstream_openssl.c that fails to v |
 | CVE-2026-152982 | 7.4 | 2026-12-16 | libEtPan through 2.0.1 contains an improper certificate validation vulnerability in the GnuTLS backend that accepts any  |
+| CVE-2026-153096 | 8.8 | 2026-12-16 | Type confusion in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code inside |
+| CVE-2026-153097 | 8.3 | 2026-12-16 | Use after free in UI in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the renderer |
+| CVE-2026-153098 | 8.3 | 2026-12-16 | Use after free in Bluetooth in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the r |
+| CVE-2026-153099 | 8.8 | 2026-12-16 | Use after free in Ruby in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insi |
+| CVE-2026-153100 | 9.6 | 2026-12-16 | Use after free in BFCache in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbi |
+| CVE-2026-153101 | 8.8 | 2026-12-16 | Use after free in CSS in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153102 | 9.6 | 2026-12-16 | Use after free in Contextual Tasks in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially exe |
+| CVE-2026-153103 | 8.8 | 2026-12-16 | Use after free in PDF in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153104 | 8.8 | 2026-12-16 | Use after free in Parser in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153105 | 9.6 | 2026-12-16 | Use after free in Views in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineering |
+| CVE-2026-153107 | 9.6 | 2026-12-16 | Use after free in ServiceWorker in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social eng |
+| CVE-2026-153108 | 7.5 | 2026-12-16 | Race condition in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code inside |
+| CVE-2026-153110 | 8.3 | 2026-12-16 | Use after free in WebUI in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the rende |
+| CVE-2026-153111 | 8.3 | 2026-12-16 | Concurrent execution using shared resource with improper synchronization in FileSystem in Google Chrome prior to 159.0.8 |
+| CVE-2026-153112 | 8.8 | 2026-12-16 | Use after free in CSS in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153113 | 8.8 | 2026-12-16 | Use after free in DOM in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153114 | 8.8 | 2026-12-16 | Integer overflow in Core in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153115 | 9.6 | 2026-12-16 | Use after free in Views in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbitr |
+| CVE-2026-153116 | 8.3 | 2026-12-16 | Use after free in Core in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the render |
+| CVE-2026-153117 | 9.6 | 2026-12-16 | Use after free in WebAppInstalls in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary |
+| CVE-2026-153118 | 8.8 | 2026-12-16 | Concurrent execution using shared resource with improper synchronization in CacheStorage in Google Chrome prior to 159.0 |
+| CVE-2026-153119 | 9.6 | 2026-12-16 | Use after free in Navigation in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary cod |
+| CVE-2026-153120 | 9.6 | 2026-12-16 | Use after free in Downloads in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social enginee |
+| CVE-2026-153122 | 8.8 | 2026-12-16 | Use after free in Scroll in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153123 | 8.3 | 2026-12-16 | Use after free in WebAppInstalls in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised  |
+| CVE-2026-153124 | 8.8 | 2026-12-16 | Use after free in Layout in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153125 | 8.3 | 2026-12-16 | Use after free in Serial in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the rend |
+| CVE-2026-153126 | 9.6 | 2026-12-16 | Use after free in Downloads in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social enginee |
+| CVE-2026-153128 | 9.6 | 2026-12-16 | Use after free in SidePanel in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social enginee |
+| CVE-2026-153129 | 8.8 | 2026-12-16 | Type confusion in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code inside |
+| CVE-2026-153130 | 8.8 | 2026-12-16 | Use after free in Paint in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbitr |
+| CVE-2026-153131 | 8.1 | 2026-12-16 | Concurrent execution using shared resource with improper synchronization in Core in Google Chrome on on Windows prior to |
+| CVE-2026-153132 | 8.8 | 2026-12-16 | Use after free in MediaStream in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary co |
+| CVE-2026-153133 | 8.8 | 2026-12-16 | Integer overflow in Workers in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code |
+| CVE-2026-153134 | 9.6 | 2026-12-16 | Use after free in Tint in Google Chrome on on Android prior to 159.0.8154.107 allowed a remote attacker to potentially e |
+| CVE-2026-153137 | 8.8 | 2026-12-16 | Use after free in Preload in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code i |
+| CVE-2026-153138 | 8.8 | 2026-12-16 | Use after free in Loader in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153139 | 8.8 | 2026-12-16 | Use after free in SVG in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153140 | 9.6 | 2026-12-16 | Use after free in Safebrowsing in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engi |
+| CVE-2026-153141 | 8.8 | 2026-12-16 | Use after free in PDF in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineering t |
+| CVE-2026-153142 | 8.8 | 2026-12-16 | Buffer overflow in PDFium in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code i |
+| CVE-2026-153143 | 9.6 | 2026-12-16 | Use after free in WebGL in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbitr |
+| CVE-2026-153144 | 8.8 | 2026-12-16 | Use after free in Fullscreen in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary cod |
+| CVE-2026-153146 | 8.3 | 2026-12-16 | Out of bounds write in ANGLE in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the  |
+| CVE-2026-153147 | 8.8 | 2026-12-16 | Type confusion in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code inside |
+| CVE-2026-153150 | 8.8 | 2026-12-16 | Use after free in Preload in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code i |
+| CVE-2026-153151 | 8.8 | 2026-12-16 | Use after free in DOM in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153152 | 9.6 | 2026-12-16 | Use after free in Views in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineering |
+| CVE-2026-153153 | 9.6 | 2026-12-16 | Use after free in Sessions in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineer |
+| CVE-2026-153154 | 9.6 | 2026-12-16 | Use after free in Browser in Google Chrome on on Windows prior to 159.0.8154.107 allowed a remote attacker leveraging so |
+| CVE-2026-153158 | 9.6 | 2026-12-16 | Out of bounds write in Media in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute a |
+| CVE-2026-153159 | 7.8 | 2026-12-16 | Use after free in Extensions in Google Chrome on on Windows prior to 159.0.8154.107 allowed a local attacker to execute  |
+| CVE-2026-153162 | 8.8 | 2026-12-16 | Use after free in XML in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153163 | 7.5 | 2026-12-16 | Race condition in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code inside |
+| CVE-2026-153164 | 8.8 | 2026-12-16 | Use after free in Input in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code ins |
+| CVE-2026-153165 | 7.8 | 2026-12-16 | Use after free in WebUI in Google Chrome prior to 159.0.8154.107 allowed a local attacker to potentially execute arbitra |
+| CVE-2026-153166 | 8.8 | 2026-12-16 | Out of bounds read in CacheStorage in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially exe |
+| CVE-2026-153167 | 8.3 | 2026-12-16 | Use after free in Autofill in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the re |
+| CVE-2026-153168 | 8.8 | 2026-12-16 | Use after free in Grid in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insi |
+| CVE-2026-153169 | 8.8 | 2026-12-16 | Use after free in CSS in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153170 | 8.3 | 2026-12-16 | Use after free in Ozone in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the rende |
+| CVE-2026-153171 | 9.6 | 2026-12-16 | Out of bounds write in Dawn in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute ar |
+| CVE-2026-153172 | 9.6 | 2026-12-16 | Use after free in Navigation in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary cod |
+| CVE-2026-153173 | 7.4 | 2026-12-16 | Use after free in CustomTabs in Google Chrome on on Android prior to 159.0.8154.107 allowed a local attacker leveraging  |
+| CVE-2026-153174 | 8.8 | 2026-12-16 | Use after free in Inline in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153175 | 9.6 | 2026-12-16 | Use after free in Model in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineering |
+| CVE-2026-153176 | 8.8 | 2026-12-16 | Use after free in Layout in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153177 | 8.3 | 2026-12-16 | Use after free in Input in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the rende |
+| CVE-2026-153178 | 8.8 | 2026-12-16 | Use after free in ViewTransitions in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrar |
+| CVE-2026-153179 | 8.8 | 2026-12-16 | Use after free in CSS in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153181 | 8.3 | 2026-12-16 | Use after free in WebAppInstalls in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised  |
+| CVE-2026-153182 | 8.8 | 2026-12-16 | Use after free in XML in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153183 | 8.8 | 2026-12-16 | Use after free in CSS in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153184 | 8.3 | 2026-12-16 | Incorrect authorization in Headless in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromis |
+| CVE-2026-153187 | 8.8 | 2026-12-16 | Use after free in Inline in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153188 | 8.8 | 2026-12-16 | Use after free in CSS in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153189 | 8.8 | 2026-12-16 | Use after free in CSS in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153190 | 8.8 | 2026-12-16 | Use after free in Ruby in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insi |
+| CVE-2026-153191 | 9.6 | 2026-12-16 | Use after free in Auth in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code outs |
+| CVE-2026-153192 | 8.8 | 2026-12-16 | Type confusion in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code inside |
+| CVE-2026-153193 | 9.6 | 2026-12-16 | Use after free in Auth in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineering  |
+| CVE-2026-153194 | 8.8 | 2026-12-16 | Use after free in File in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbitra |
+| CVE-2026-153195 | 8.8 | 2026-12-16 | Concurrent execution using shared resource with improper synchronization in V8 in Google Chrome prior to 159.0.8154.107  |
+| CVE-2026-153196 | 8.3 | 2026-12-16 | Use after free in WebUI in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the rende |
+| CVE-2026-153197 | 8.8 | 2026-12-16 | Use after free in Layout in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbit |
+| CVE-2026-153198 | 8.8 | 2026-12-16 | Use after free in Messaging in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code |
+| CVE-2026-153199 | 8.3 | 2026-12-16 | Use after free in Skia in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the render |
+| CVE-2026-153200 | 8.8 | 2026-12-16 | Use after free in Ruby in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insi |
+| CVE-2026-153202 | 8.8 | 2026-12-16 | Use after free in DOM in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbitrar |
+| CVE-2026-153203 | 8.8 | 2026-12-16 | Use after free in Loader in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153204 | 8.8 | 2026-12-16 | Use after free in Geometry in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arb |
+| CVE-2026-153206 | 8.3 | 2026-12-16 | Incorrect authorization in FileSystem in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had comprom |
+| CVE-2026-153207 | 9.6 | 2026-12-16 | Use after free in Tint in Google Chrome on on Android prior to 159.0.8154.107 allowed a remote attacker to execute arbit |
+| CVE-2026-153208 | 8.3 | 2026-12-16 | Use after free in Fullscreen in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the  |
+| CVE-2026-153211 | 8.8 | 2026-12-16 | Use after free in ViewTransitions in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrar |
+| CVE-2026-153215 | 8.8 | 2026-12-16 | Use after free in Grid in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insi |
+| CVE-2026-153216 | 9.6 | 2026-12-16 | Use after free in Web Authentication (Passkeys & Security Keys) in Google Chrome prior to 159.0.8154.107 allowed a remot |
+| CVE-2026-153217 | 8.8 | 2026-12-16 | Use after free in DOMStorage in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary cod |
+| CVE-2026-153219 | 8.8 | 2026-12-16 | Use after free in Frames in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153220 | 9.6 | 2026-12-16 | Use after free in TabStrip in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineer |
+| CVE-2026-153221 | 9.6 | 2026-12-16 | Use after free in Translate in Google Chrome on on Android prior to 159.0.8154.107 allowed a remote attacker to potentia |
+| CVE-2026-153222 | 8.8 | 2026-12-16 | Type confusion in Workers in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbi |
+| CVE-2026-153224 | 7.5 | 2026-12-16 | Race condition in Turbolev in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code  |
+| CVE-2026-153225 | 9.6 | 2026-12-16 | Use after free in Media in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbitr |
+| CVE-2026-153226 | 9.6 | 2026-12-16 | Buffer overflow in Dawn in Google Chrome on on Android prior to 159.0.8154.107 allowed a remote attacker to execute arbi |
+| CVE-2026-153227 | 9.6 | 2026-12-16 | Expired pointer dereference in Tint in Google Chrome on on Android prior to 159.0.8154.107 allowed a remote attacker to  |
+| CVE-2026-153228 | 9.6 | 2026-12-16 | Use after free in Safebrowsing in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute |
+| CVE-2026-153229 | 9.6 | 2026-12-16 | Use after free in WebGL in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbitr |
+| CVE-2026-153230 | 8.8 | 2026-12-16 | Use after free in Blink in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code ins |
+| CVE-2026-153232 | 9.6 | 2026-12-16 | Buffer overflow in Tint in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code out |
+| CVE-2026-153233 | 8.8 | 2026-12-16 | Use after free in Canvas in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153235 | 8.8 | 2026-12-16 | Use after free in DOM in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153236 | 9.6 | 2026-12-16 | Use after free in Safebrowsing in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engi |
+| CVE-2026-153237 | 8.3 | 2026-12-16 | Concurrent execution using shared resource with improper synchronization in V8 in Google Chrome prior to 159.0.8154.107  |
+| CVE-2026-153238 | 8.8 | 2026-12-16 | Use after free in Paint in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code ins |
+| CVE-2026-153239 | 8.3 | 2026-12-16 | Buffer overflow in Device in Google Chrome prior to 159.0.8154.107 allowed an adjacent attacker to execute arbitrary cod |
+| CVE-2026-153241 | 9.6 | 2026-12-16 | Buffer overflow in Tint in Google Chrome on on Android prior to 159.0.8154.107 allowed a remote attacker to potentially  |
+| CVE-2026-153242 | 8.8 | 2026-12-16 | Use after free in Layout in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbit |
+| CVE-2026-153243 | 9.6 | 2026-12-16 | Use after free in Permissions in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engin |
+| CVE-2026-153244 | 8.8 | 2026-12-16 | Buffer overflow in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153245 | 9.6 | 2026-12-16 | Use after free in Omnibox in Google Chrome on on Windows prior to 159.0.8154.107 allowed a remote attacker to potentiall |
+| CVE-2026-153247 | 8.8 | 2026-12-16 | Use after free in Inline in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153248 | 8.8 | 2026-12-16 | Use after free in Animation in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute ar |
+| CVE-2026-153249 | 8.8 | 2026-12-16 | Type confusion in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code inside |
+| CVE-2026-153250 | 8.8 | 2026-12-16 | Use after free in DOM in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153251 | 8.3 | 2026-12-16 | Use after free in Desktop in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the ren |
+| CVE-2026-153252 | 8.8 | 2026-12-16 | Use after free in Editing in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code i |
+| CVE-2026-153253 | 8.3 | 2026-12-16 | Race condition in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the renderer |
+| CVE-2026-153255 | 9.6 | 2026-12-16 | Use after free in FileSystem in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute a |
+| CVE-2026-153256 | 9.6 | 2026-12-16 | Use after free in TabStrip in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineer |
+| CVE-2026-153258 | 8.8 | 2026-12-16 | Free of non-heap memory in XML in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute |
+| CVE-2026-153260 | 9.6 | 2026-12-16 | Use after free in Core in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code outs |
+| CVE-2026-153261 | 7.5 | 2026-12-16 | Race condition in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code inside |
+| CVE-2026-153263 | 9.0 | 2026-12-16 | Incorrect reference resolution in Desktop in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had com |
+| CVE-2026-153265 | 8.8 | 2026-12-16 | Buffer overflow in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153266 | 8.8 | 2026-12-16 | Type confusion in Turbolev in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code  |
+| CVE-2026-153268 | 9.6 | 2026-12-16 | Use after free in Network in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbi |
+| CVE-2026-153269 | 8.8 | 2026-12-16 | Use after free in Workers in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code i |
+| CVE-2026-153270 | 8.8 | 2026-12-16 | Use after free in SVG in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153271 | 9.6 | 2026-12-16 | Use after free in Sessions in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineer |
+| CVE-2026-153273 | 8.8 | 2026-12-16 | Use after free in Selection in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social enginee |
+| CVE-2026-153274 | 9.6 | 2026-12-16 | Use after free in Input in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineering |
+| CVE-2026-153275 | 8.8 | 2026-12-16 | Use after free in Editing in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code i |
+| CVE-2026-153278 | 8.8 | 2026-12-16 | Use after free in WebCodecs in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code |
+| CVE-2026-153279 | 9.6 | 2026-12-16 | Use after free in Input in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineering |
+| CVE-2026-153280 | 9.6 | 2026-12-16 | Use after free in BFCache in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code o |
+| CVE-2026-153281 | 9.6 | 2026-12-16 | Use after free in Navigation in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary cod |
+| CVE-2026-153282 | 8.8 | 2026-12-16 | Use after free in Media in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code ins |
+| CVE-2026-153283 | 9.6 | 2026-12-16 | Use after free in Autofill in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code  |
+| CVE-2026-153284 | 9.6 | 2026-12-16 | Use after free in SiteIsolation in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary  |
+| CVE-2026-153285 | 9.6 | 2026-12-16 | Use after free in Navigation in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary cod |
+| CVE-2026-153286 | 8.3 | 2026-12-16 | Use after free in Accessibility in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised t |
+| CVE-2026-153287 | 9.6 | 2026-12-16 | Use after free in ServiceWorker in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary  |
+| CVE-2026-153289 | 8.8 | 2026-12-16 | Out of bounds write in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code i |
+| CVE-2026-153291 | 9.6 | 2026-12-16 | Use after free in PictureInPicture in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social  |
+| CVE-2026-153292 | 8.8 | 2026-12-16 | Use after free in Canvas in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153294 | 8.8 | 2026-12-16 | Memory corruption in ShapeDetection in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially ex |
+| CVE-2026-153296 | 8.3 | 2026-12-16 | Use after free in Navigation in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the  |
+| CVE-2026-153297 | 9.6 | 2026-12-16 | Buffer overflow in Tint in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbitr |
+| CVE-2026-153299 | 9.6 | 2026-12-16 | Use after free in Tint in Google Chrome on on Android prior to 159.0.8154.107 allowed a remote attacker to execute arbit |
+| CVE-2026-153300 | 8.3 | 2026-12-16 | Use after free in AppManifest in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the |
+| CVE-2026-153301 | 8.8 | 2026-12-16 | Type confusion in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code inside |
+| CVE-2026-153302 | 8.3 | 2026-12-16 | Incorrect authorization in SiteIsolation in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had comp |
+| CVE-2026-153303 | 8.8 | 2026-12-16 | Use after free in MediaStream in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary co |
+| CVE-2026-153306 | 8.8 | 2026-12-16 | Use after free in Loader in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153308 | 8.8 | 2026-12-16 | Buffer overflow in ThreadPool in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary co |
+| CVE-2026-153314 | 8.3 | 2026-12-16 | Use after free in MediaCapture in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised th |
+| CVE-2026-153315 | 8.8 | 2026-12-16 | Use after free in Paint in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code ins |
+| CVE-2026-153316 | 9.6 | 2026-12-16 | Use after free in PageInfo in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineer |
+| CVE-2026-153318 | 9.6 | 2026-12-16 | Use after free in OptimizationGuide in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitr |
+| CVE-2026-153320 | 8.8 | 2026-12-16 | Use after free in Layout in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code in |
+| CVE-2026-153321 | 9.6 | 2026-12-16 | Use after free in Workers in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to potentially execute arbi |
+| CVE-2026-153322 | 8.3 | 2026-12-16 | Use after free in Bluetooth in Google Chrome prior to 159.0.8154.107 allowed a remote attacker who had compromised the r |
+| CVE-2026-153323 | 8.8 | 2026-12-16 | Use after free in Fieldset in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code  |
+| CVE-2026-153325 | 8.8 | 2026-12-16 | Use after free in CSS in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code insid |
+| CVE-2026-153326 | 9.6 | 2026-12-16 | Use after free in SidePanel in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social enginee |
+| CVE-2026-153328 | 9.6 | 2026-12-16 | Use after free in Omnibox in Google Chrome prior to 159.0.8154.107 allowed a remote attacker leveraging social engineeri |
+| CVE-2026-153331 | 8.8 | 2026-12-16 | Out of bounds write in V8 in Google Chrome prior to 159.0.8154.107 allowed a remote attacker to execute arbitrary code i |
 | CVE-2026-84459 | 7.1 | 2026-12-16 | Sync-in Desktop is a full-featured application for file synchronization and server access. Prior to 2.2.0, Windows NSIS  |
 | CVE-2026-133331 | 7.2 | 2026-12-16 | The FunnelKit Payment Gateway for Stripe WooCommerce plugin for WordPress is vulnerable to Stored Cross-Site Scripting v |
 | CVE-2026-133408 | 8.8 | 2026-12-16 | The ERP: Complete HR, Accounting & CRM Suite Built for WooCommerce plugin for WordPress is vulnerable to Privilege Escal |
@@ -301,6 +357,143 @@ management utilities scans the full comman |
 | CVE-2026-145549 | 7.2 | 2026-12-16 | The Event Tickets Manager for WooCommerce plugin for WordPress is vulnerable to Stored Cross-Site Scripting via event ti |
 | CVE-2026-146672 | 7.2 | 2026-12-16 | The WebToffee eCommerce Marketing Automation – Email marketing, Popups, Email customizer plugin for WordPress is vulnera |
 | CVE-2026-151961 | 7.2 | 2026-12-16 | The CodeColorer plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'comment' parameter in all ver |
+| CVE-2026-135648 | 9.8 | 2026-12-16 | The User Frontend – Membership, User Registration, User Profile, User Directory & Content Restriction with Frontend Post |
+| CVE-2026-137055 | 7.2 | 2026-12-16 | The FundEngine – Donation and Crowdfunding Platform plugin for WordPress is vulnerable to Stored Cross-Site Scripting vi |
+| CVE-2026-144219 | 7.2 | 2026-12-16 | The Ultimate Gift Cards for WooCommerce plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'wps_w |
+| CVE-2026-145201 | 9.8 | 2026-12-16 | The VikAppointments Services Booking Calendar plugin for WordPress is vulnerable to Arbitrary File Upload in all version |
+| CVE-2026-151679 | 7.2 | 2026-12-16 | The CryptX plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'comment (css_class attribute of [c |
+| CVE-2026-141914 | 7.8 | 2026-12-16 | An out-of-bounds read vulnerability exists in VT STUDIO Ver.8.56 and earlier. Opening a specially crafted VS4 file may l |
+| CVE-2026-151749 | 7.2 | 2026-12-16 | The rtMedia for WordPress, BuddyPress and bbPress plugin for WordPress is vulnerable to Stored Cross-Site Scripting via  |
+| CVE-2026-151959 | 7.5 | 2026-12-16 | The VikAppointments Services Booking Calendar plugin for WordPress is vulnerable to generic SQL Injection via the 'impor |
+| CVE-2026-126719 | 8.1 | 2026-12-16 | The Quentn WP plugin for WordPress is vulnerable to Privilege Escalation via Administrator Account Takeover in all versi |
+| CVE-2026-136603 | 7.2 | 2026-12-16 | The WP First Letter Avatar plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'name' parameter in |
+| CVE-2026-141463 | 9.8 | 2026-12-16 | The LocalFonts plugin for WordPress is vulnerable to Arbitrary File Upload in all versions up to, and including, 2.0.1 v |
+| CVE-2026-141915 | 7.8 | 2026-12-16 | A use after free vulnerability exists in VT STUDIO Ver.8.56 and earlier. Opening a specially crafted VS4 file may lead t |
+| CVE-2026-145206 | 7.2 | 2026-12-16 | The VikBooking Hotel Booking Engine & PMS plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'vbf |
+| CVE-2026-151006 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in Showcaseidx Showca |
+| CVE-2026-151013 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in Asgaros Asgaros Fo |
+| CVE-2026-153093 | 7.3 | 2026-12-16 | A vulnerability was determined in baiwumm vue3-admin up to 1.2.6. This impacts the function validate of the file server/ |
+| CVE-2026-153334 | 7.3 | 2026-12-16 | A vulnerability has been found in itsourcecode Restaurant Management System 1.0. This affects an unknown function of the |
+| CVE-2026-153335 | 7.3 | 2026-12-16 | A vulnerability was found in itsourcecode Restaurant Management System 1.0. This impacts an unknown function of the file |
+| CVE-2026-153337 | 7.3 | 2026-12-16 | A vulnerability was identified in itsourcecode Laundry Management System 1.0. Affected by this vulnerability is an unkno |
+| CVE-2026-153338 | 7.3 | 2026-12-16 | A security flaw has been discovered in TommyLemon APIAuto up to a61946f6e1121565261c9536fe1c9914b438a225. Affected by th |
+| CVE-2026-61999 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in WC Lovers WCFM – F |
+| CVE-2026-125284 | 9.8 | 2026-12-16 | The VikAppointments Services Booking Calendar plugin for WordPress is vulnerable to Arbitrary File Upload in all version |
+| CVE-2026-133427 | 9.8 | 2026-12-16 | The WP Steam Auth plugin for WordPress is vulnerable to Authentication Bypass in all versions up to, and including, 0.6. |
+| CVE-2026-137139 | 7.2 | 2026-12-16 | The Event Tickets with Ticket Scanner plugin for WordPress is vulnerable to Stored Cross-Site Scripting via the 'sasoEve |
+| CVE-2026-147300 | 8.8 | 2026-12-16 | Deserialization of Untrusted Data vulnerability in ThemeFusion Avada avada allows Object Injection.This issue affects Av |
+| CVE-2026-148738 | 8.8 | 2026-12-16 | Cross-Site Request Forgery (CSRF) vulnerability in FunnelKit Funnel Builder by FunnelKit funnel-builder allows Cross Sit |
+| CVE-2026-150559 | 9.9 | 2026-12-16 | Unrestricted Upload of File with Dangerous Type vulnerability in Pixar Labs Master Addons for Elementor master-addons al |
+| CVE-2026-150560 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in LottieFiles Lottie |
+| CVE-2026-150563 | 8.8 | 2026-12-16 | Cross-Site Request Forgery (CSRF) vulnerability in wpWax Directorist directorist allows Cross Site Request Forgery.This  |
+| CVE-2026-150627 | 8.8 | 2026-12-16 | Cross-Site Request Forgery (CSRF) vulnerability in Aman FunnelKit Automations wp-marketing-automations allows Cross Site |
+| CVE-2026-151007 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in Live Composer Team |
+| CVE-2026-151008 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in Live Composer Team |
+| CVE-2026-151010 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in 10Web Form Maker b |
+| CVE-2026-151698 | 8.5 | 2026-12-16 | Source review identified potential SCC privilege escalation through Tekton Operator's NamespaceSync behavior on legacy c |
+| CVE-2026-121566 | 9.8 | 2026-12-16 | The Gravity Forms plugin for WordPress is vulnerable to Remote Code Execution in all versions up to, and including, 3.2. |
+| CVE-2026-153344 | 7.3 | 2026-12-16 | A vulnerability was found in code-projects Hospital Management System 1.0. The impacted element is an unknown function o |
+| CVE-2026-137554 | 9.8 | 2026-12-16 | The dynamic-certificate backend does not perform authorization checks on LDAP operations that modify the server's NSS ce |
+| CVE-2026-144149 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in WP Sunshine Sunshi |
+| CVE-2026-144164 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in VillaTheme Salevo  |
+| CVE-2026-148739 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in HT Plugins WishSui |
+| CVE-2026-153347 | 7.3 | 2026-12-16 | A security flaw has been discovered in TOTOLINK EX200 5.2.3c.7200_B20190524. Affected is an unknown function of the file |
+| CVE-2026-153348 | 8.8 | 2026-12-16 | A weakness has been identified in D-Link DIR-820LW 2.03.B01. Affected by this vulnerability is an unknown functionality  |
+| CVE-2026-153349 | 10.0 | 2026-12-16 | A security vulnerability has been detected in Tenda AC6 15.03.05.16. Affected by this issue is some unknown functionalit |
+| CVE-2026-67136 | 7.5 | 2026-12-16 | HCL BigFix Remote Control Server (versions 10.1.0.0630 and lower) is affected by a Missing Authentication vulnerability  |
+| CVE-2026-95505 | 9.1 | 2026-12-16 | Use of Hard-coded Credentials vulnerability in ABB WelcomeIP (China).
+
+This issue affects WelcomeIP (China): 1.0, 1.08,  |
+| CVE-2026-95506 | 7.5 | 2026-12-16 | Cleartext Storage of Sensitive Information vulnerability in ABB WelcomeIP (China).
+
+This issue affects WelcomeIP (China) |
+| CVE-2026-124849 | 9.3 | 2026-12-16 | Trusted Firmware-M (TF-M) contains an incorrect Image Signal Processor (ISP) security configuration in the Arm Corstone- |
+| CVE-2026-132599 | 7.2 | 2026-12-16 | The Avada theme for WordPress is vulnerable to Stored DOM-Based Cross-Site Scripting in versions up to, and including, 7 |
+| CVE-2026-153402 | 7.5 | 2026-12-16 | A flaw has been found in TOTOLINK EX200 5.2.3c.7200_B20190524. The impacted element is the function Form_Login of the fi |
+| CVE-2026-93397 | 7.2 | 2026-12-16 | The UserPro - Community and User Profile WordPress Plugin plugin for WordPress is vulnerable to Stored Cross-Site Script |
+| CVE-2026-120576 | 7.3 | 2026-12-16 | A vulnerability has been identified in Siemens Software Center (All versions < V4.0.9.9). The affected application loads |
+| CVE-2026-121878 | 9.8 | 2026-12-16 | A vulnerability has been identified in SICAM FSI Manager (All versions < V1.5.0). Hard-Coded Credentials Authentication  |
+| CVE-2026-140914 | 8.8 | 2026-12-16 | The open source AppScan Automation Framework utility contains an optional AppScan Enterprise Proxy component. If that co |
+| CVE-2026-144165 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in VillaTheme EPOW –  |
+| CVE-2026-148648 | 7.1 | 2026-12-16 | Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in urvanov Urvanov Sy |
+| CVE-2026-149590 | 7.8 | 2026-12-16 | A flaw was found in emacs. The VHDL mode automatically loads and executes script code from project setup files in the wo |
+| CVE-2026-150817 | 8.8 | 2026-12-16 | Cross-Site Request Forgery (CSRF) vulnerability in acowebs Product Addons for Woocommerce woo-custom-product-addons allo |
+| CVE-2026-150960 | 8.5 | 2026-12-16 | Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection') vulnerability in Wp Directory Kit W |
+| CVE-2026-152677 | 8.1 | 2026-12-16 | A vulnerability has been identified in Mendix Forgot Password (All versions >= V6.4.0 < V6.6.0). The Forgot Password Mod |
+| CVE-2026-152983 | 8.1 | 2026-12-16 | ARTEX-Ultra through commit e71b3b3 contains an information disclosure vulnerability that allows authenticated viewer or  |
+| CVE-2026-152984 | 8.8 | 2026-12-16 | ARTEX-Ultra through commit e71b3b3 contains an indirect prompt injection vulnerability that allows remote attackers to e |
+| CVE-2026-153403 | 7.5 | 2026-12-16 | A vulnerability has been found in TOTOLINK EX200 V5.2.3c.7200_B20190524. This affects the function strcpy of the file cs |
+| CVE-2026-153404 | 7.5 | 2026-12-16 | A vulnerability was found in TOTOLINK EX200 5.2.3c.7200_B20190524. This impacts the function get_action of the file /bin |
+| CVE-2026-153405 | 10.0 | 2026-12-16 | A vulnerability was determined in Tenda AC18 15.03.05.19. Affected is the function tpi_set_user_policy of the component  |
+| CVE-2026-154124 | 7.7 | 2026-12-16 | A flaw was found in the Tempo Operator for Red Hat OpenShift distributed tracing. When the operator's Subscription is co |
+| CVE-2026-154161 | 8.1 | 2026-12-16 | Valve Source SDK 2013 before commit f7095e3 contains an incorrect authorization vulnerability in the CC_Ent_Create handl |
+| CVE-2026-154162 | 9.8 | 2026-12-16 | aprsc 2.0.20 before 3.0.2 contains a heap-based out-of-bounds write in filter_parse_one_callsignset() that allows unauth |
+| CVE-2026-154164 | 7.5 | 2026-12-16 | freeDiameter before 2.0.0 contains an uncontrolled recursion vulnerability in the grouped AVP dictionary parser in libfd |
+| CVE-2026-154165 | 8.2 | 2026-12-16 | libexpat through 2.11.0 contains an out-of-bounds write vulnerability in doProlog() in lib/xmlparse.c because external e |
+| CVE-2026-154172 | 8.3 | 2026-12-16 | xyOps before 1.1.21 contains a mass assignment vulnerability in the api_user_settings handler in lib/api/user.js that fa |
+| CVE-2026-154202 | 7.5 | 2026-12-16 | venomous-maker Grav before 1.19.3 contains an uncontrolled recursion vulnerability in XmlParser.element(), YamlParser.fl |
+| CVE-2026-145678 | 9.1 | 2026-12-16 | In PgBouncer 1.6.0 through 1.26.1, when auth_query returns a NULL password for a user, the string "md5" is stored as tha |
+| CVE-2026-145679 | 9.8 | 2026-12-16 | In PgBouncer 1.25.0 through 1.26.1, with auth_type = hba and an HBA file containing ldap rules for non-replication conne |
+| CVE-2026-145680 | 9.8 | 2026-12-16 | PgBouncer before 1.26.2 accepts a SCRAM login with an empty password for users whose stored password is empty. This incl |
+| CVE-2026-145681 | 8.5 | 2026-12-16 | In PgBouncer 1.21.0 through 1.26.1, with prepared statement support enabled, an out-of-memory error while handling a Par |
+| CVE-2026-145682 | 8.8 | 2026-12-16 | When auth_query is used, PgBouncer before 1.26.2 resumes a client's login before unlinking it from the auth_user server  |
+| CVE-2026-145683 | 9.9 | 2026-12-16 | In transaction and statement pooling mode, PgBouncer before 1.26.2 can release a server connection back to the pool whil |
+| CVE-2026-145684 | 8.4 | 2026-12-16 | When a database is killed, using KILL or by removing it from the configuration and reloading, PgBouncer before 1.26.2 ca |
+| CVE-2026-145686 | 7.5 | 2026-12-16 | An unauthenticated remote attacker can make PgBouncer before 1.26.2 unresponsive for all clients, or crash it, by sendin |
+| CVE-2026-153406 | 10.0 | 2026-12-16 | A vulnerability was identified in TOTOLINK EX200 5.2.3c.7200_B20190524. Affected by this vulnerability is the function s |
+| CVE-2026-154228 | 8.8 | 2026-12-16 | UrBackup Server before 2.5.39 contains an OS command injection vulnerability that allows unauthenticated adjacent-networ |
+| CVE-2026-73689 | 9.1 | 2026-12-16 | ICTBroadcast before 7.3.01 contains an unauthenticated SQL injection vulnerability in the response.php delivery and inbo |
+| CVE-2026-73690 | 7.2 | 2026-12-16 | ICTBroadcast before 7.3.01 contains a PHP code injection vulnerability in node.php and trunk.php that allows authenticat |
+| CVE-2026-73691 | 7.2 | 2026-12-16 | ICTBroadcast before 7.3.01 contains an OS command injection vulnerability that allows authenticated administrators to ex |
+| CVE-2026-112711 | 7.8 | 2026-12-16 | A local privilege escalation vulnerability in a driver configuration involving lvalarmk.sys may allow a local authentica |
+| CVE-2026-125639 | 8.1 | 2026-12-16 | Improper validation of unsafe equivalence in input vulnerability in Progress MOVEit Transfer.
+
+This issue affects MOVEit |
+| CVE-2026-125641 | 7.5 | 2026-12-16 | Allocation of resources without limits or throttling vulnerability in Progress MOVEit Transfer.
+
+This issue affects MOVE |
+| CVE-2026-125642 | 7.5 | 2026-12-16 | Improper Session Invalidation vulnerability in Progress MOVEit Transfer.
+
+This issue affects MOVEit Transfer: before 202 |
+| CVE-2026-125643 | 7.4 | 2026-12-16 | Improper certificate validation vulnerability in Progress MOVEit Transfer.
+
+This issue affects MOVEit Transfer: before 2 |
+| CVE-2026-125644 | 7.1 | 2026-12-16 | Missing critical step in authentication vulnerability in Progress MOVEit Transfer.
+
+This issue affects MOVEit Transfer:  |
+| CVE-2026-125645 | 8.1 | 2026-12-16 | Reliance on reverse DNS resolution for a Security-Critical action vulnerability in Progress MOVEit Transfer.
+
+This issue |
+| CVE-2026-125646 | 7.5 | 2026-12-16 | Missing critical step in authentication vulnerability in Progress MOVEit Transfer.
+
+This issue affects MOVEit Transfer:  |
+| CVE-2026-125647 | 7.5 | 2026-12-16 | Improper Session Invalidation vulnerability in Progress MOVEit Transfer.
+
+This issue affects MOVEit Transfer: before 202 |
+| CVE-2026-125648 | 8.1 | 2026-12-16 | Improper validation of unsafe equivalence in input vulnerability in Progress MOVEit Transfer.
+
+This issue affects MOVEit |
+| CVE-2026-125649 | 8.8 | 2026-12-16 | Improper neutralization of input during web page generation ('cross-site scripting') vulnerability in Progress MOVEit Tr |
+| CVE-2026-126341 | 7.1 | 2026-12-16 | A potential vulnerability was reported in the Lenovo Smart Paper Android application that could allow a third-party appl |
+| CVE-2026-131524 | 10.0 | 2026-12-16 | A vulnerability in the VPN web server of Cisco Secure Firewall Adaptive Security Appliance (ASA) Software and Cisco Secu |
+| CVE-2026-131525 | 7.4 | 2026-12-16 | A vulnerability in the remote access SSL VPN user authentication process of Cisco Secure Firewall ASA Software and Cisco |
+| CVE-2026-86001 | 7.5 | 2026-12-16 | EleSync's web dashboard serves static assets without checking that the resolved file path stays within the assets direct |
+| CVE-2026-146567 | 7.8 | 2026-12-16 | A flaw was found in SSSD. This flaw allows privilege escalation to root on host systems configured with the Microsoft En |
+| CVE-2026-154139 | 9.6 | 2026-12-16 | A vulnerability was identified in Tenda AC6 15.03.05.16. The impacted element is the function R7WebsSecurityHandler of t |
+| CVE-2026-154140 | 9.8 | 2026-12-16 | A security flaw has been discovered in Tenda AC18 15.03.05.05. This affects the function formGetPortStatus of the file / |
+| CVE-2026-154227 | 8.5 | 2026-12-16 | Source review identified potential unauthorized control of shared Kafka eventing infrastructure through KnativeKafka res |
+| CVE-2026-154347 | 7.5 | 2026-12-16 | fast-csv and @fast-csv/parse before 5.0.9 contain an inefficient algorithmic complexity vulnerability in CsvParserStream |
+| CVE-2026-154351 | 7.8 | 2026-12-16 | nhwcodec through 0.3.7+5 contains a heap-based buffer overflow in decode_image() in decoder/nhw_decoder.c that allows at |
+| CVE-2026-154353 | 7.8 | 2026-12-16 | xpopple through 3.04+git20260802 contains a heap-based buffer overflow in XPDFCore::updateTileData() that allows attacke |
+| CVE-2026-154354 | 7.8 | 2026-12-16 | nomarch through 1.4 contains an out-of-bounds write vulnerability in readlzw.c that allows attackers to corrupt memory b |
+| CVE-2026-154365 | 8.8 | 2026-12-16 | Many Notes before 0.19.0 contains an improper authentication vulnerability in OAuthController::store() that links OAuth  |
+| CVE-2026-154368 | 8.1 | 2026-12-16 | FeatBit before 6.1.3 contains an authorization bypass vulnerability in DefaultPermissionChecker.IsGrantedAsync() that re |
+| CVE-2026-154369 | 7.3 | 2026-12-16 | LibreCrawl before 2.70 contains an authorization bypass vulnerability in crawl history endpoints in main.py that skips o |
+| CVE-2026-154373 | 8.8 | 2026-12-16 | Worklenz before 3.3.0 contains an sql injection vulnerability in PtTaskStatusesController.updateName that allows authent |
+| CVE-2026-154382 | 7.5 | 2026-12-16 | Monibuca through 5.1.6 contains a path traversal vulnerability in the LogRotate plugin log download API that allows unau |
+| CVE-2026-154385 | 7.5 | 2026-12-16 | Buildbot through 4.4.0rc1 contains an improper removal of sensitive information vulnerability that allows users with bui |
+| CVE-2026-154389 | 7.2 | 2026-12-16 | nopCommerce 4.70.0 through 5.00.2 contains an incorrect authorization vulnerability in ImportManager.ImportCustomersFrom |
+| CVE-2026-85466 | 7.7 | 2026-12-16 | A flaw was found in quay-bridge-operator. A low-privileged tenant can exploit this by manipulating a Build object's anno |
 
 ---
 
@@ -308,6 +501,27 @@ management utilities scans the full comman |
 
 | CVE ID | Vendor / Product | Date Added | Due Date | Ransomware |
 |--------|-----------------|------------|----------|------------|
+| CVE-2022-32793 | Apple / Multiple Products | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2022-26771 | Apple / Multiple Products | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2024-3157 | Google / Chromium | 2026-12-16 | 2026-12-30 | Unknown |
+| CVE-2026-120017 | SAP / NetWeaver AS ABAP and ABAP Platform | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2025-29927 | Vercel / Next.js | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2026-86934 | Claris / FileMaker Server | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2026-58072 | Veeam / Service Provider Console | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2026-58073 | Veeam / Service Provider Console | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2026-41225 | F5 / BIG-IP | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2025-54249 | Adobe / Experience Manager | 2026-12-16 | 2026-12-30 | Unknown |
+| CVE-2025-4576 | Liferay / Portal and DXP | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2025-4123 | Grafana / Grafana | 2026-12-16 | 2026-12-30 | Unknown |
+| CVE-2025-4388 | Liferay / Portal and DXP | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2025-46337 | ADOdb / ADOdb | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2024-38474 | Apache / HTTP Server | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2024-25608 | Liferay / Portal and DXP | 2026-12-16 | 2026-12-30 | Unknown |
+| CVE-2024-37152 | Argo Project / Argo CD | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2023-45648 | Apache / Tomcat | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2022-0342 | Zyxel / Multiple Firewalls | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2026-142383 | Fortinet / FortiWeb | 2026-12-16 | 2026-12-19 | Unknown |
+| CVE-2026-131524 | Cisco / Secure Firewall Adaptive Security Appliance (ASA) Software and Secure Firewall Threat Defense (FTD) Software | 2026-12-16 | 2026-12-19 | Unknown |
 | CVE-2026-142119 | ONLYOFFICE / Workspace | 2026-12-15 | 2026-12-18 | Unknown |
 | CVE-2026-123903 | Broadcom / VMware vCenter Server | 2026-12-15 | 2026-12-18 | Unknown |
 | CVE-2026-140097 | Vite / Vite | 2026-12-11 | 2026-12-14 | Unknown |
@@ -324,4 +538,4 @@ management utilities scans the full comman |
 
 ---
 
-*Total entries in CISA KEV catalog: 1828*
+*Total entries in CISA KEV catalog: 1849*
