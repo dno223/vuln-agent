@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vulnerability Intelligence Report — 2026-12-19</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2d3148;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --accent: #6366f1;
+    --critical: #dc2626;
+    --high: #ea580c;
+    --medium: #ca8a04;
+    --success: #16a34a;
+  }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace; line-height: 1.6; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Header */
+  .header { background: linear-gradient(135deg, #1a1d27 0%, #0f1117 100%); border-bottom: 1px solid var(--border); padding: 24px 32px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .header-left h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.01em; color: #f1f5f9; }
+  .header-left h1 span { color: var(--accent); }
+  .header-meta { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+  .risk-badge { display: inline-flex; align-items: center; gap: 6px; padding: 8px 20px; border-radius: 9999px; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.05em; text-transform: uppercase; background: #dc262622; color: #dc2626; border: 2px solid #dc2626; }
+  .risk-dot { width: 8px; height: 8px; border-radius: 50%; background: #dc2626; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* Layout */
+  .container { max-width: 1400px; margin: 0 auto; padding: 32px; }
+
+  /* KPI cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; }
+  .kpi-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 8px; }
+  .kpi-value { font-size: 2.5rem; font-weight: 700; line-height: 1; color: #f1f5f9; }
+  .kpi-value.danger { color: var(--critical); }
+  .kpi-value.warn { color: var(--high); }
+  .kpi-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+  /* Sections */
+  .section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+  .section-title { font-size: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .section p { color: var(--text-muted); line-height: 1.8; }
+
+  /* Action list */
+  .action-list { padding-left: 20px; }
+  .action-list li { color: var(--text-muted); margin-bottom: 10px; padding-left: 4px; line-height: 1.7; }
+  .action-list li::marker { color: var(--accent); font-weight: 700; }
+  .empty-msg { color: var(--text-muted); font-style: italic; }
+
+  /* Tables */
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  th { background: var(--surface2); padding: 10px 14px; text-align: left; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap; }
+  th:hover { color: var(--text); }
+  th .sort-icon { margin-left: 4px; opacity: 0.4; }
+  th.sorted .sort-icon { opacity: 1; color: var(--accent); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .empty-row { text-align: center; color: var(--text-muted); font-style: italic; padding: 24px; }
+  .desc-cell { max-width: 500px; color: var(--text-muted); font-size: 0.8rem; }
+
+  /* Score badges */
+  .score-badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; }
+  .score-badge.critical { background: #dc262622; color: #dc2626; border: 1px solid #dc262644; }
+  .score-badge.high { background: #ea580c22; color: #ea580c; border: 1px solid #ea580c44; }
+  .score-badge.medium { background: #ca8a0422; color: #ca8a04; border: 1px solid #ca8a0444; }
+
+  /* Misc badges */
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+  .ransomware-known { background: #dc262622; color: #dc2626; border: 1px solid #dc262644; }
+  .ransomware-unknown { background: #37415122; color: #94a3b8; border: 1px solid #37415144; }
+  .cve-link { color: var(--accent); font-family: monospace; }
+
+  /* Warning */
+  .warning-box { background: #78350f22; border: 1px solid #92400e; border-radius: 8px; padding: 16px; margin-bottom: 24px; color: #fbbf24; font-size: 0.875rem; }
+  .warning-box ul { padding-left: 16px; margin-top: 8px; }
+
+  /* Footer */
+  footer { margin-top: 48px; padding: 24px 0; border-top: 1px solid var(--border); text-align: center; color: var(--text-muted); font-size: 0.8rem; }
+  footer a { color: var(--text-muted); }
+  footer a:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Vulnerability <span>Intelligence</span> Report</h1>
+    <div class="header-meta">Date: 2026-12-19 &nbsp;|&nbsp; Generated: 2026-12-19T13:52:02Z</div>
+  </div>
+  <div class="risk-badge">
+    <span class="risk-dot"></span>
+    Critical Risk
+  </div>
+</div>
+
+<div class="container">
+  
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total CVEs Found</div>
+      <div class="kpi-value danger">117</div>
+      <div class="kpi-sub">CVSS &ge; 7.0 in last 24h</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">CVSS Avg Score</div>
+      <div class="kpi-value warn">8.3</div>
+      <div class="kpi-sub">across all found CVEs</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">KEV New Entries</div>
+      <div class="kpi-value danger">37</div>
+      <div class="kpi-sub">added in last 7 days</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">KEV Due This Week</div>
+      <div class="kpi-value danger">29</div>
+      <div class="kpi-sub">remediation deadlines</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Executive Summary</div>
+    <p>Our environment faces critical exposure across multiple platforms. Two CVEs in Secomea GateManager carry the maximum CVSS score of 10.0, enabling server-side request forgery and file manipulation. Seven monitored vulnerabilities in Mitel MiCollab and MiVoice are confirmed exploited in the wild and listed in CISA's Known Exploited Vulnerabilities catalog, all requiring remediation by December 21, 2026. Additionally, 117 high-severity CVEs are active across the portfolio, including authentication bypasses and remote code execution vectors. Immediate prioritization of KEV-listed vulnerabilities and critical-rated Secomea flaws is essential to prevent potential system compromise, data exfiltration, and operational disruption.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Risk Narrative</div>
+    <p>The organization faces an elevated threat posture driven by actively exploited vulnerabilities across communication and industrial remote-access platforms. Mitel MiCollab's presence in CISA's KEV catalog confirms real-world exploitation, posing immediate risks to unified communications infrastructure including unauthorized command execution and data manipulation. Secomea GateManager flaws expose industrial control system access points to full compromise via unauthenticated remote attacks. The broader pool of 117 high-severity CVEs—spanning CSRF, buffer overflows, and authentication bypasses—widens the attack surface considerably. Exploitation could result in operational disruption, sensitive data exfiltration, ransomware deployment, and regulatory non-compliance. Threat actors actively targeting these vulnerability classes include both financially motivated cybercriminal groups and nation-state actors.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Prioritized Action Items</div>
+    <ol class='action-list'><li>Immediately patch or isolate all Mitel MiCollab and MiVoice systems affected by the seven CISA KEV-listed vulnerabilities before the December 21, 2026 federal remediation deadline.</li>
+<li>Apply vendor patches or implement network-level controls to remediate the two CVSS 10.0 Secomea GateManager vulnerabilities (CVE-2026-128897 and CVE-2026-128899) covering SSRF and file manipulation.</li>
+<li>Address the Secomea GateManager authorization bypass (CVE-2026-110515, CVSS 9.9) and missing authentication flaw (CVE-2026-128898) by upgrading to a patched GateManager release immediately.</li>
+<li>Remediate the unauthenticated user-creation vulnerability in Myddleware (CVE-2026-129697, CVSS 9.8) by applying available patches and restricting network access to the application.</li>
+<li>Conduct a full audit of the remaining 107 high-severity CVEs to triage, prioritize, and schedule remediation based on exploitability and business impact within 30 days.</li></ol>
+  </div>
+
+  <div class="section">
+    <div class="section-title">High Severity CVEs — 117 found (CVSS &ge; 7.0)</div>
+    <div class="table-wrapper">
+      <table id="cve-table">
+        <thead>
+          <tr>
+            <th onclick="sortTable('cve-table',0)" data-col="0">CVE ID <span class="sort-icon">&#8597;</span></th>
+            <th onclick="sortTable('cve-table',1)" data-col="1">CVSS <span class="sort-icon">&#8597;</span></th>
+            <th onclick="sortTable('cve-table',2)" data-col="2">Published <span class="sort-icon">&#8597;</span></th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-110515" target="_blank" rel="noopener noreferrer">CVE-2026-110515</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-18</td><td class="desc-cell">Authorization bypass through User-Controlled key vulnerability in Secomea GateManager allows Accessing Functionality Not Properly Constrained by ACLs and Exploiting Incorrectly Configured Access Contr…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-128897" target="_blank" rel="noopener noreferrer">CVE-2026-128897</a></td><td><span class="score-badge critical">10.0</span></td><td>2026-12-18</td><td class="desc-cell">Server-Side request forgery (SSRF) vulnerability in Secomea GateManager allows Server Side Request Forgery.
+
+This issue affects GateManager: 11.9.626463021;0.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-128898" target="_blank" rel="noopener noreferrer">CVE-2026-128898</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">Missing authentication for critical function vulnerability in Secomea GateManager allows Authentication Bypass.
+
+This issue affects GateManager: 11.9.626463021;0.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-128899" target="_blank" rel="noopener noreferrer">CVE-2026-128899</a></td><td><span class="score-badge critical">10.0</span></td><td>2026-12-18</td><td class="desc-cell">External control of file name or path vulnerability in Secomea GateManager allows File Manipulation.
+
+This issue affects GateManager: 11.9.626463021;0.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-129697" target="_blank" rel="noopener noreferrer">CVE-2026-129697</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-18</td><td class="desc-cell">Missing authentication for critical function vulnerability in Myddleware allows unauthenticated attackers with network access to create users with role ROLE_SUPER_ADMIN, thereby take over the Myddlewa…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-150850" target="_blank" rel="noopener noreferrer">CVE-2026-150850</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">Cross-Site Request Forgery (CSRF) vulnerability in DevItems HashBar – WordPress Notification Bar hashbar-wp-notification-bar allows Cross Site Request Forgery.This issue affects HashBar – WordPress No…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152326" target="_blank" rel="noopener noreferrer">CVE-2026-152326</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">Cross-Site Request Forgery (CSRF) vulnerability in Syed Balkhi WPChat – Live Chat &amp; Messaging Widget for Customer Support smashballoon-wpchat-livechat-customer-support allows Cross Site Request Fo…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155631" target="_blank" rel="noopener noreferrer">CVE-2026-155631</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-18</td><td class="desc-cell">olsrd 0.5.6 through 0.9.8 contains an out-of-bounds write vulnerability in olsr_calculate_tc_border() that uses unchecked TC message border flags as byte indexes. Unauthenticated adjacent attackers ac…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155632" target="_blank" rel="noopener noreferrer">CVE-2026-155632</a></td><td><span class="score-badge critical">9.1</span></td><td>2026-12-18</td><td class="desc-cell">GuruxDLMS.c before 9.0.2608.1701 contains an out-of-bounds write vulnerability in cosem_setPushSetup() that allows remote unauthenticated attackers to corrupt heap memory via unchecked system title le…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155634" target="_blank" rel="noopener noreferrer">CVE-2026-155634</a></td><td><span class="score-badge critical">9.1</span></td><td>2026-12-18</td><td class="desc-cell">GuruxDLMS.c before 9.0.2608.1701 contains a heap-based buffer overflow vulnerability in cosem_copyIP6Address() that allows remote unauthenticated attackers to corrupt memory by sending oversized IPv6 …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155638" target="_blank" rel="noopener noreferrer">CVE-2026-155638</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-18</td><td class="desc-cell">Coral Talk before 10.0.2 contains an open redirect vulnerability in OAuth2 state handling that allows unauthenticated attackers to bypass redirectTo validation, which only rejects values containing '/…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155645" target="_blank" rel="noopener noreferrer">CVE-2026-155645</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-18</td><td class="desc-cell">phpxmlrpc before 4.11.7 contains a PHP code injection vulnerability in Wrapper::buildWrapMethodSource that allows malicious XML-RPC servers to execute code by supplying unescaped method names. Attacke…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155679" target="_blank" rel="noopener noreferrer">CVE-2026-155679</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">Kamailio before 6.0.9 and 6.1.0 before 6.1.6 contains a stack-based buffer overflow in the lcr module that allows remote unauthenticated attackers to overflow matched_gws without bounds checking. Atta…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155680" target="_blank" rel="noopener noreferrer">CVE-2026-155680</a></td><td><span class="score-badge critical">9.1</span></td><td>2026-12-18</td><td class="desc-cell">GuruxDLMS.c before 9.0.2608.1701 contains an out-of-bounds write vulnerability in apdu_parsePDU() that allows remote unauthenticated attackers to overflow the 8-byte sourceSystemTitle field via unciph…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155682" target="_blank" rel="noopener noreferrer">CVE-2026-155682</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-18</td><td class="desc-cell">Nextcloud Server before 33.0.11, 34.0.6 and 35.0.3 contains a two-factor authentication bypass vulnerability that allows attackers with a known password to skip the second factor by appending a NUL by…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-114587" target="_blank" rel="noopener noreferrer">CVE-2026-114587</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-18</td><td class="desc-cell">The MCP251xFD CAN driver (drivers/can/can_mcp251xfd.c) copies the raw 4-bit DLC from a received RX object into struct can_frame in mcp251xfd_rxobj_to_canframe() without clamping it for classic (non-FD…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-114588" target="_blank" rel="noopener noreferrer">CVE-2026-114588</a></td><td><span class="score-badge high">7.0</span></td><td>2026-12-18</td><td class="desc-cell">The Ambiq Apollo510 I2S driver (drivers/i2s/i2s_ambiq.c) has a double free. i2s_ambiq_write() waits for a free DMA buffer with k_sem_take() and a fixed 100 ms timeout, but ignores the result. On timeo…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-146868" target="_blank" rel="noopener noreferrer">CVE-2026-146868</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-18</td><td class="desc-cell">An arbitrary file upload vulnerability in the MiCollab Client Service component of Mitel MiCollab and MiVoice Business Solution Virtual Instance (MiVB SVI) could allow an authenticated attacker to upl…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153052" target="_blank" rel="noopener noreferrer">CVE-2026-153052</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">Allocation of resources without limits or throttling in pre-authentication API handling in LXD allows an unauthenticated remote client to cause a denial of service through excessive CPU, memory, or di…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155117" target="_blank" rel="noopener noreferrer">CVE-2026-155117</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">A vulnerability in the NuPoint Unified Messaging (NPM) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an authenticated attacker with local access to execute arbitrary commands with e…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155119" target="_blank" rel="noopener noreferrer">CVE-2026-155119</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-18</td><td class="desc-cell">A command injection vulnerability in the NuPoint Unified Messaging (NPM) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an unauthenticated attacker to execute arbitrary commands with…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155120" target="_blank" rel="noopener noreferrer">CVE-2026-155120</a></td><td><span class="score-badge critical">10.0</span></td><td>2026-12-18</td><td class="desc-cell">A command injection vulnerability in the NuPoint Unified Messaging (NPM) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an unauthenticated attacker to execute arbitrary commands with…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155121" target="_blank" rel="noopener noreferrer">CVE-2026-155121</a></td><td><span class="score-badge critical">10.0</span></td><td>2026-12-18</td><td class="desc-cell">A command injection vulnerability in the NuPoint Unified Messaging (NPM) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an unauthenticated attacker to execute arbitrary commands with…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155683" target="_blank" rel="noopener noreferrer">CVE-2026-155683</a></td><td><span class="score-badge high">7.3</span></td><td>2026-12-18</td><td class="desc-cell">A flaw was found in accountsservice. An authenticated local user can exploit this vulnerability by submitting password data containing line break characters to the D-Bus (Desktop Bus) system service. …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-127164" target="_blank" rel="noopener noreferrer">CVE-2026-127164</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-18</td><td class="desc-cell">In LXD, a missing authorization vulnerability allows an authenticated attacker with edit permission on a profile in an unrestricted project to execute commands as root on the host of a multi-tenant LX…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-135364" target="_blank" rel="noopener noreferrer">CVE-2026-135364</a></td><td><span class="score-badge high">8.3</span></td><td>2026-12-18</td><td class="desc-cell">Improper certificate validation in the LXC client in LXD allows a remote attacker to capture an active certificate-add token and register an attacker-controlled client certificate as trusted on the vi…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-135371" target="_blank" rel="noopener noreferrer">CVE-2026-135371</a></td><td><span class="score-badge high">8.3</span></td><td>2026-12-18</td><td class="desc-cell">Improper certificate validation in the lxd-convert import tool in LXD allows an unauthenticated on-path attacker to capture an active certificate-add trust token and register an attacker-controlled cl…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-146857" target="_blank" rel="noopener noreferrer">CVE-2026-146857</a></td><td><span class="score-badge high">7.2</span></td><td>2026-12-18</td><td class="desc-cell">A vulnerability in the Audio, Web and Video Conferencing (AWV) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an authenticated attacker with administrative privileges to conduct a SQ…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-146859" target="_blank" rel="noopener noreferrer">CVE-2026-146859</a></td><td><span class="score-badge high">7.2</span></td><td>2026-12-18</td><td class="desc-cell">A command injection vulnerability in the Audio, Web, and Video Conferencing (AWV) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an authenticated attacker with administrative privile…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-146888" target="_blank" rel="noopener noreferrer">CVE-2026-146888</a></td><td><span class="score-badge critical">9.0</span></td><td>2026-12-18</td><td class="desc-cell">A command injection vulnerability in the Audio, Web, and Video (AWV) conferencing component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an unauthenticated remote attacker with prior knowled…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153033" target="_blank" rel="noopener noreferrer">CVE-2026-153033</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-18</td><td class="desc-cell">Incorrect permission assignment for critical resource in the migration rsync receiver in LXD allows an authenticated user with container creation permissions to access host block devices via transferr…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153034" target="_blank" rel="noopener noreferrer">CVE-2026-153034</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-18</td><td class="desc-cell">OS command injection in xtables firewall rule teardown in LXD allows an authenticated user with container creation permissions to execute arbitrary commands as root on the host via shell metacharacter…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153038" target="_blank" rel="noopener noreferrer">CVE-2026-153038</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">Improper certificate validation in PKI client certificate verification in LXD allows a remote client with a revoked certificate to authenticate as an administrator via presenting the revoked certifica…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153039" target="_blank" rel="noopener noreferrer">CVE-2026-153039</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-18</td><td class="desc-cell">Authentication bypass by spoofing in bridge MAC filtering in LXD allows an instance on a shared bridge with `security.mac_filtering` enabled to intercept and disrupt a neighbor's inbound traffic via s…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153040" target="_blank" rel="noopener noreferrer">CVE-2026-153040</a></td><td><span class="score-badge high">8.3</span></td><td>2026-12-18</td><td class="desc-cell">Cross-site request forgery (CSRF) in API Sec-Fetch-Site header validation in LXD allows an unauthenticated remote attacker to execute arbitrary commands as host root or add an attacker-controlled cert…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153047" target="_blank" rel="noopener noreferrer">CVE-2026-153047</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-18</td><td class="desc-cell">Improper authorization in OVN network configuration in LXD allows an authenticated user in a restricted project to hijack external or cross-project IP addresses, intercept traffic, announce arbitrary …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153048" target="_blank" rel="noopener noreferrer">CVE-2026-153048</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">Improper privilege management and time-of-check time-of-use (TOCTOU) race conditions in root-privileged helper processes and system call interception in LXD allow a local user or container root to gai…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153049" target="_blank" rel="noopener noreferrer">CVE-2026-153049</a></td><td><span class="score-badge high">7.7</span></td><td>2026-12-18</td><td class="desc-cell">Allocation of resources without limits or throttling in project limit enforcement in LXD allows an authenticated user in a restricted project to exceed configured quotas and exhaust host or storage po…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153050" target="_blank" rel="noopener noreferrer">CVE-2026-153050</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-18</td><td class="desc-cell">Improper authorization in network device (NIC) handling in LXD allows an authenticated user in a restricted project to attach instances to disallowed host interfaces or networks, hijack IP addresses o…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153051" target="_blank" rel="noopener noreferrer">CVE-2026-153051</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-18</td><td class="desc-cell">Improper privilege management and link following in disk devices and user namespace ID mapping in LXD allow an authenticated user in a restricted project (or a local host user) to read or write host f…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153053" target="_blank" rel="noopener noreferrer">CVE-2026-153053</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-18</td><td class="desc-cell">Improper authentication, authorization, and certificate validation in LXD allow a restricted client to bypass project isolation, obtain unrestricted access or cluster secrets, and access cross-project…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153054" target="_blank" rel="noopener noreferrer">CVE-2026-153054</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-18</td><td class="desc-cell">Path traversal, symlink following, and race conditions in instance and volume imports, migrations, and refreshes in LXD allow an authenticated user in a restricted project to read, overwrite, or delet…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153055" target="_blank" rel="noopener noreferrer">CVE-2026-153055</a></td><td><span class="score-badge high">7.7</span></td><td>2026-12-18</td><td class="desc-cell">Uncaught exception in request and instance configuration handling in LXD allows a user with access to a restricted project to cause a denial of service by crashing the daemon, in some cases persistent…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153056" target="_blank" rel="noopener noreferrer">CVE-2026-153056</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-18</td><td class="desc-cell">Improper authorization and race conditions in restricted project validation in LXD allow an authenticated user in a restricted project to set disallowed configuration options (such as raw.lxc), attach…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-153057" target="_blank" rel="noopener noreferrer">CVE-2026-153057</a></td><td><span class="score-badge high">7.7</span></td><td>2026-12-18</td><td class="desc-cell">Uncontrolled resource consumption in request, image, and guest data handling in LXD allows a restricted-project user, local user, or malicious image server to exhaust host resources or disrupt other p…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155111" target="_blank" rel="noopener noreferrer">CVE-2026-155111</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-18</td><td class="desc-cell">A vulnerability in the Audio, Web and Video Conferencing (AWV) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an unauthenticated attacker to execute pre-staged malicious content due …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155112" target="_blank" rel="noopener noreferrer">CVE-2026-155112</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">A command injection vulnerability in the Audio, Web and Video Conferencing (AWV) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an authenticated attacker to execute arbitrary command…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155114" target="_blank" rel="noopener noreferrer">CVE-2026-155114</a></td><td><span class="score-badge critical">9.1</span></td><td>2026-12-18</td><td class="desc-cell">A command injection vulnerability in the Audio, Web and Video Conferencing (AWV) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an authenticated attacker with administrative privileg…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155116" target="_blank" rel="noopener noreferrer">CVE-2026-155116</a></td><td><span class="score-badge high">7.7</span></td><td>2026-12-18</td><td class="desc-cell">An improper authentication vulnerability in the NuPoint Unified Messaging (NPM) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an unauthenticated attacker with prior knowledge of spe…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155725" target="_blank" rel="noopener noreferrer">CVE-2026-155725</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">### Summary
+
+`MultiPartParser` read the `charset` parameter from a `multipart/form-data` request's `Content-Type` header and passed it to Python's `codecs` registry to decode field names, filenames, a…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-94554" target="_blank" rel="noopener noreferrer">CVE-2026-94554</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">nfdump is a suite of tools for collecting, processing, and analyzing NetFlow, IPFIX, and sFlow data from network devices. In versions on the 1.7.x branch prior to 1.7.9, nfdump's nfcapd collector acce…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-96621" target="_blank" rel="noopener noreferrer">CVE-2026-96621</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">Haraka is a Node.js mail server. Prior to version 1.4.2, Haraka's inbound email header parser uses an unanchored regular expression whose worst-case processing time grows quadratically with header len…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152680" target="_blank" rel="noopener noreferrer">CVE-2026-152680</a></td><td><span class="score-badge high">8.3</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains IntelliJ IDEA before 2025.2.6.6, 2025.3.6.4, 2026.1.5.3, 2026.2.7, 2026.3.2 code execution was possible in Safe Mode via Gradle JVM configuration</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152683" target="_blank" rel="noopener noreferrer">CVE-2026-152683</a></td><td><span class="score-badge high">8.3</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains IntelliJ IDEA before 2026.2.7, 2026.3.2 code execution was possible in Safe Mode via Maven toolchains configuration</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152686" target="_blank" rel="noopener noreferrer">CVE-2026-152686</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains PyCharm before 2026.3.2 code execution was possible via a crafted settings archive during settings import</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152687" target="_blank" rel="noopener noreferrer">CVE-2026-152687</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains DataGrip before 2026.1.4.3, 2026.2.9, 2026.3.2 code execution was possible in untrusted projects via SQL data source settings</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152688" target="_blank" rel="noopener noreferrer">CVE-2026-152688</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains PyCharm before 2026.3.2 code execution was possible in Safe Mode via the project interpreter during PEP 8 checks and Quick Documentation</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152690" target="_blank" rel="noopener noreferrer">CVE-2026-152690</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains Rider before 2026.3.2 code execution was possible in untrusted projects via Claude Code hook migration</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152692" target="_blank" rel="noopener noreferrer">CVE-2026-152692</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains IntelliJ Platform before 2026.1.5.3, 2026.2.7, 2026.3.2 code execution was possible in untrusted projects via MCP server debugger tools</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152693" target="_blank" rel="noopener noreferrer">CVE-2026-152693</a></td><td><span class="score-badge high">7.0</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains IntelliJ Platform before 2026.3.2 arbitrary file write was possible via backend IDE archive installation</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152702" target="_blank" rel="noopener noreferrer">CVE-2026-152702</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains DataGrip before 2026.3.2 code execution was possible in Safe Mode via data source history</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152703" target="_blank" rel="noopener noreferrer">CVE-2026-152703</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains PyCharm before 2026.3.2, 2026.2.7, 2026.1.5.3, 2025.3.6.4, 2025.2.6.5 arbitrary file read was possible via untrusted Jupyter notebooks</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152705" target="_blank" rel="noopener noreferrer">CVE-2026-152705</a></td><td><span class="score-badge high">8.6</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains PyCharm before 2026.3.2 code execution was possible in Safe Mode via a project virtual environment</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152748" target="_blank" rel="noopener noreferrer">CVE-2026-152748</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">In JetBrains IntelliJ Platform before 2026.2.7, 2026.3.2 unauthorized plugin repository configuration was possible from a Remote Development backend</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155261" target="_blank" rel="noopener noreferrer">CVE-2026-155261</a></td><td><span class="score-badge high">7.2</span></td><td>2026-12-18</td><td class="desc-cell">Rocket Terminal Emulator Web Edition (RTE Web) versions 10.1.4 and 10.2.0 allow a remote, unauthenticated attacker to make WebSocket TCP connections to any addresses accessible by a vulnerable RTE Web…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-94555" target="_blank" rel="noopener noreferrer">CVE-2026-94555</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">nfdump is a suite of tools for collecting, processing, and analyzing NetFlow, IPFIX, and sFlow data from network devices. nfdump's nfcapd collector accepts an IPFIX template with a zero-length fixed f…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-102526" target="_blank" rel="noopener noreferrer">CVE-2026-102526</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-18</td><td class="desc-cell">Application ActivityPub is an implementation of the ActivityPub protocol for XWiki. Starting in version 1.5 and prior to version 1.7.5, it is possible to create a user with a crafter username, leading…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152331" target="_blank" rel="noopener noreferrer">CVE-2026-152331</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-18</td><td class="desc-cell">Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in Pepro Dev. Group PeproDev Ultimate Invoice pepro-ultimate-invoice allows Stored XSS.This issue aff…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152337" target="_blank" rel="noopener noreferrer">CVE-2026-152337</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-18</td><td class="desc-cell">Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') vulnerability in Booknetic Booknetic booknetic allows Reflected XSS.This issue affects Booknetic: from n/a before 6…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155266" target="_blank" rel="noopener noreferrer">CVE-2026-155266</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">hiyouga/llamafactory deserializes pickle objects insecurely, which can invoke any arbitrary Python callables named in the serialized object's reduce method. Loading a crafted pickle payload could resu…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-102528" target="_blank" rel="noopener noreferrer">CVE-2026-102528</a></td><td><span class="score-badge high">8.2</span></td><td>2026-12-18</td><td class="desc-cell">Justniffer is a network TCP packet sniffer and logging tool. Versions prior to 0.6.14 contain a buffer over-read vulnerability in its TCP/IP packet reassembly logic when handling undersized or malform…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-146652" target="_blank" rel="noopener noreferrer">CVE-2026-146652</a></td><td><span class="score-badge high">7.0</span></td><td>2026-12-18</td><td class="desc-cell">In ConnectWise RMM™ scripting plugin versions prior to 1247, the plugin on Windows applied directory permissions that could allow an authenticated local user to gain elevated privilege. ConnectWise ha…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-149359" target="_blank" rel="noopener noreferrer">CVE-2026-149359</a></td><td><span class="score-badge high">7.2</span></td><td>2026-12-18</td><td class="desc-cell">The request decoding engine of WAAP Gateway, applied
+before the filtering engine, does not decode content encoded using SQL
+hexadecimal literal notation. Attack payloads encoded this way therefore rea…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-151697" target="_blank" rel="noopener noreferrer">CVE-2026-151697</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">A flaw was found in the Ansible Automation Platform (AAP) gateway. When an existing deployment is upgraded in place to AAP 2.6 or 2.7, the migration step that imports organization- and team-scoped rol…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-85752" target="_blank" rel="noopener noreferrer">CVE-2026-85752</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">Appcircle Git Clone component clones a Git repository to the build agent with the given arguments. Versions prior to 1.1.2 interpolate branch and tag values into a shell command string. An attacker wh…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-93407" target="_blank" rel="noopener noreferrer">CVE-2026-93407</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-18</td><td class="desc-cell">Shelf is a platform for tracking physical assets. Prior to version 2.0.1, several Shelf booking endpoints enforce workspace membership but omit per-booking custody checks. An authenticated Self Servic…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-144838" target="_blank" rel="noopener noreferrer">CVE-2026-144838</a></td><td><span class="score-badge high">8.3</span></td><td>2026-12-18</td><td class="desc-cell">In SUSE Rancher Fleet, in versions 0.13 before 0.13.19, 0.14 before 0.14.14, 0.15 before 0.15.10, 0.16 before 0.16.5 and 0.17 before 0.17.1 a local cluster could adjust its own namespace to point to o…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155221" target="_blank" rel="noopener noreferrer">CVE-2026-155221</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-18</td><td class="desc-cell">Inclusion of functionality from an untrusted source exists in model loading in Amazon Deep Java Library before 0.37.0. This might allow an actor who controls a model package to run arbitrary code in t…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155794" target="_blank" rel="noopener noreferrer">CVE-2026-155794</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">svglib before 2.6.0 contains an uncontrolled resource consumption vulnerability in svg2rlg() because the use clone budget in _UseExpansionCounter.allow_clone ignores element size. Attackers can supply…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155808" target="_blank" rel="noopener noreferrer">CVE-2026-155808</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">qcadoo MES before 3.2.3 contains a missing authorization vulnerability in the report development console of the qcadoo framework, where ReportDevelopmentController checks only the showReportDevelopmen…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155809" target="_blank" rel="noopener noreferrer">CVE-2026-155809</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">qcadoo MES before 3.2.3 contains a missing authorization vulnerability in the plugin installer of the qcadoo framework, where the performDownload.html action of PluginManagmentUrlController has no rol…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-29019" target="_blank" rel="noopener noreferrer">CVE-2026-29019</a></td><td><span class="score-badge high">7.7</span></td><td>2026-12-18</td><td class="desc-cell">ScreenTinker before 2.6.2 contains a server-side request forgery vulnerability in the AI routes, where endpointAllowed() in server/routes/ai.js checks only the hostname string of a workspace admin sup…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-32855" target="_blank" rel="noopener noreferrer">CVE-2026-32855</a></td><td><span class="score-badge high">8.6</span></td><td>2026-12-18</td><td class="desc-cell">IFM (Improved File Manager) before 4.2.0 contains a server-side request forgery vulnerability in the remoteUpload function in src/main.php, where checkUrlSsrf() validates the host returned by parse_ur…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-32858" target="_blank" rel="noopener noreferrer">CVE-2026-32858</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-18</td><td class="desc-cell">ServerKit before 1.7.114 contains a missing authorization vulnerability in the workspace creation endpoint, where create_workspace() in backend/app/api/workspaces.py is protected only by @jwt_required…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-128888" target="_blank" rel="noopener noreferrer">CVE-2026-128888</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">IBM Netezza Appliance CallHome 1.0.0.0 - 1.0.2.7, NPS 11.3.0.2-IF2 - 11.3.1.5, Cyclops 11.3.0.2-IF2 - 11.3.1.5, and Platform 1.0.0.0 - 1.0.2.0 SP04 could allow a local attacker to gain elevated privil…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-128891" target="_blank" rel="noopener noreferrer">CVE-2026-128891</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-18</td><td class="desc-cell">IBM Netezza Appliance CallHome 1.0.0.0 - 1.0.2.7, NPS 11.3.0.2-IF2 - 11.3.1.5, Cyclops 11.3.0.2-IF2 - 11.3.1.5, and Platform 1.0.0.0 - 1.0.2.0 SP04 could allow a remote attacker to execute arbitrary c…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-13085" target="_blank" rel="noopener noreferrer">CVE-2026-13085</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">A flaw was found in PackageKit when used with the classic DNF backend. UpgradeSystem does not validate the caller-supplied distro_id before using it as release_ver in root-owned cache paths under /var…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-144287" target="_blank" rel="noopener noreferrer">CVE-2026-144287</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-18</td><td class="desc-cell">Use after free in the TCP listen handler in Amazon FreeRTOS-Plus-TCP from V4.2.0 before V4.4.3 might allow remote unauthenticated actor to crash the device or corrupt heap memory via a TCP connection …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-154233" target="_blank" rel="noopener noreferrer">CVE-2026-154233</a></td><td><span class="score-badge high">8.2</span></td><td>2026-12-18</td><td class="desc-cell">A heap-based buffer overflow in TCP reply option handling in FreeRTOS-Plus-TCP 4.0.0 through 4.4.2 might allow a remote unauthenticated actor to corrupt heap memory and stop the device's networking ta…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-154625" target="_blank" rel="noopener noreferrer">CVE-2026-154625</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-18</td><td class="desc-cell">A vulnerability was identified in JetKVM up to 0.5.11. This vulnerability affects the function handleLocalWebRTCSignal of the file web.go of the component Local WebRTC Signaling Endpoint. Such manipul…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155490" target="_blank" rel="noopener noreferrer">CVE-2026-155490</a></td><td><span class="score-badge high">8.5</span></td><td>2026-12-18</td><td class="desc-cell">A privilege escalation flaw was found in Migration Toolkit for Virtualization (MTV). Via OLMv0 role aggregation, a namespace-scoped user with edit permissions can access MTV custom resources that the …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155687" target="_blank" rel="noopener noreferrer">CVE-2026-155687</a></td><td><span class="score-badge high">7.7</span></td><td>2026-12-18</td><td class="desc-cell">Improper link resolution before file access exists in the code artifact packaging in the AWS Lambda Deploy GitHub Action before 1.2.0. This might allow an actor who can add files to the artifact direc…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155706" target="_blank" rel="noopener noreferrer">CVE-2026-155706</a></td><td><span class="score-badge critical">9.0</span></td><td>2026-12-18</td><td class="desc-cell">A security vulnerability in HPE
+  Integrated Lights-Out 7, Lights-Out 6, and Lights-Out 5, IPMI-over-LAN under certain conditions may
+  provide unauthenticated
+  access to authentication-related infor…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155707" target="_blank" rel="noopener noreferrer">CVE-2026-155707</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">Multiple ASN.1 parsing
+  vulnerabilities in HPE Integrated Lights-Out 7 (iLO 7) may allow attacker to
+  cause memory corruption, potentially leading to denial of service.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155708" target="_blank" rel="noopener noreferrer">CVE-2026-155708</a></td><td><span class="score-badge high">8.2</span></td><td>2026-12-18</td><td class="desc-cell">A vulnerability in HPE Integrated Lights-Out 7 (iLO
+7) firmware verification may allow signature verification bypass.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155709" target="_blank" rel="noopener noreferrer">CVE-2026-155709</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-18</td><td class="desc-cell">A privilege-escalation vulnerability in HPE Integrated
+Lights-Out 7 (iLO 7) may allow an attacker to execute arbitrary code as root, bypassing iLO
+privilege-separation controls.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155712" target="_blank" rel="noopener noreferrer">CVE-2026-155712</a></td><td><span class="score-badge high">7.2</span></td><td>2026-12-18</td><td class="desc-cell">A security vulnerability in HPE Integrated Lights-Out
+7 (iLO 7) Redfish SNMP configuration may allow remote user with admin
+privilege to inject SNMP configuration directives and overwrite files access…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155810" target="_blank" rel="noopener noreferrer">CVE-2026-155810</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-18</td><td class="desc-cell">Ghost Commander File Manager before 1.64.2b5 contains a path traversal vulnerability in FileCommander.getFileUriFromContentUri(), where the filename returned in the OpenableColumns.DISPLAY_NAME column…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155890" target="_blank" rel="noopener noreferrer">CVE-2026-155890</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">venomous-maker Grav before 1.21.0 contains an inefficient algorithmic complexity vulnerability in grav_str_hash() that hashes HashMap string keys with an unseeded 31-bit FNV-1a function. Attackers can…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155891" target="_blank" rel="noopener noreferrer">CVE-2026-155891</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">venomous-maker Grav 1.13.0 before 1.21.0 contains an uncontrolled resource allocation vulnerability in HTTP/2 header block assembly in lib/net/grpc.grav and lib/net/http2.grav. Unauthenticated remote …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155892" target="_blank" rel="noopener noreferrer">CVE-2026-155892</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">venomous-maker Grav 1.13.0 before 1.21.0 contains a denial of service vulnerability in grav_hp_decode() in lib/net/http2.grav that lacks any decoded header list size limit. Unauthenticated attackers c…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155893" target="_blank" rel="noopener noreferrer">CVE-2026-155893</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">venomous-maker Grav 1.17.0 before 1.21.0 contains an allocation of resources without limits vulnerability in GrpcConn.onHeaders() in lib/net/grpc.grav that allows unauthenticated remote attackers to e…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155895" target="_blank" rel="noopener noreferrer">CVE-2026-155895</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">venomous-maker Grav 1.13.0 before 1.21.0 contains an improper restriction of recursive references vulnerability in YamlParser.nodeAt() and the flow collection parser in lib/data/yaml.grav. Attackers c…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155903" target="_blank" rel="noopener noreferrer">CVE-2026-155903</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-18</td><td class="desc-cell">venomous-maker Grav before 1.21.0 contains an algorithmic complexity vulnerability in FormData.parse in lib/net/http.grav that accepts client-chosen multipart boundaries up to 16384 bytes. Unauthentic…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155908" target="_blank" rel="noopener noreferrer">CVE-2026-155908</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-18</td><td class="desc-cell">Agenta before 0.133.2 contains a use of default credentials vulnerability that allows unauthenticated remote attackers to gain administrator access when AGENTA_AUTH_KEY is unset or left as 'replace-me…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155909" target="_blank" rel="noopener noreferrer">CVE-2026-155909</a></td><td><span class="score-badge high">7.6</span></td><td>2026-12-18</td><td class="desc-cell">TastyIgniter ti-ext-api before 4.6.1 contains an authorization bypass vulnerability in the Orders API accept() and reject() actions that lack staff-only checks and customer ownership scoping. Authenti…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155911" target="_blank" rel="noopener noreferrer">CVE-2026-155911</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-18</td><td class="desc-cell">LinkPi ENC1 builds 20231130 through 20260930 contain a missing authentication vulnerability in /link/relay.php that allows unauthenticated attackers to invoke arbitrary Link\Ctx class methods via the …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155912" target="_blank" rel="noopener noreferrer">CVE-2026-155912</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-18</td><td class="desc-cell">LinkPi ENC1 firmware builds 20260731 through 20260930 contain an unauthenticated OS command injection vulnerability in the /link/upgrade.php endpoint, which lacks the session.php login check. Attacker…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155914" target="_blank" rel="noopener noreferrer">CVE-2026-155914</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">GPy 1.8.1 before 1.16.1 contains an eval injection vulnerability in Model.from_dict() that passes the deserialized model "class" string to eval(). Attackers can supply a crafted saved model JSON or gz…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155915" target="_blank" rel="noopener noreferrer">CVE-2026-155915</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">yq 4.35.1 through 4.55.1 contains a code injection vulnerability in the Lua output encoder that writes !!int, !!bool or !!float tagged scalar values unquoted into generated Lua source. Attackers contr…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155917" target="_blank" rel="noopener noreferrer">CVE-2026-155917</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-18</td><td class="desc-cell">ComfyUI-Easy-Use 1.3.6 through 1.4.2 contains an eval injection vulnerability in evaluate_formula() that allows attackers to execute Python code via formula widget values. Attackers can craft a workfl…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155918" target="_blank" rel="noopener noreferrer">CVE-2026-155918</a></td><td><span class="score-badge high">7.0</span></td><td>2026-12-18</td><td class="desc-cell">Sudo 1.8.6 through 1.9.17p2 contains a privilege escalation vulnerability that allows local users to bypass site Defaults settings because sudo_sss_getdefs() treats failed SSSD cn=defaults queries as …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155920" target="_blank" rel="noopener noreferrer">CVE-2026-155920</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-18</td><td class="desc-cell">llama.cpp b12658 through b13467 contains an out-of-bounds read and write vulnerability in deserialize_tensor() that allows unauthenticated remote attackers to bypass bounds checks using zero-stride qu…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-128977" target="_blank" rel="noopener noreferrer">CVE-2026-128977</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-19</td><td class="desc-cell">Use-after-free in the NXP Vivante/Galcore GPU kernel
+driver's DRM/Galcore bridge may allow a local low-privileged attacker to
+release video memory prematurely through the DRM interface, potentially
+re…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155714" target="_blank" rel="noopener noreferrer">CVE-2026-155714</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-19</td><td class="desc-cell">A security vulnerability in HPE Integrated Lights-Out
+7 (iLO 7) SSH configuration access controls may allow to potentially execute code
+with elevated permissions.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155715" target="_blank" rel="noopener noreferrer">CVE-2026-155715</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-19</td><td class="desc-cell">A security vulnerability in HPE Integrated Lights-Out
+7 (iLO 7) in webserver privilege management may allow to potentially execute code with
+elevated permissions.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155716" target="_blank" rel="noopener noreferrer">CVE-2026-155716</a></td><td><span class="score-badge critical">9.1</span></td><td>2026-12-19</td><td class="desc-cell">A vulnerability in HPE Integrated
+Lights-Out 7 (iLO 7) Firmware Update Manager (FUM)  may allow an
+authenticated privileged user  to cause memory corruption, potentially
+leading to arbitrary code
+exec…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">CISA KEV — 37 new entries (last 7 days)</div>
+    <div class="table-wrapper">
+      <table id="kev-table">
+        <thead>
+          <tr>
+            <th onclick="sortTable('kev-table',0)" data-col="0">CVE ID <span class="sort-icon">&#8597;</span></th>
+            <th onclick="sortTable('kev-table',1)" data-col="1">Vendor / Product <span class="sort-icon">&#8597;</span></th>
+            <th onclick="sortTable('kev-table',2)" data-col="2">Date Added <span class="sort-icon">&#8597;</span></th>
+            <th onclick="sortTable('kev-table',3)" data-col="3">Due Date <span class="sort-icon">&#8597;</span></th>
+            <th>Ransomware</th>
+          </tr>
+        </thead>
+        <tbody>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152070" target="_blank" rel="noopener noreferrer">CVE-2026-152070</a></td><td>Acronis / Acronis Backup</td><td>2026-12-18</td><td>2027-01-01</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152079" target="_blank" rel="noopener noreferrer">CVE-2026-152079</a></td><td>Acronis / Acronis Backup</td><td>2026-12-18</td><td>2027-01-01</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-146888" target="_blank" rel="noopener noreferrer">CVE-2026-146888</a></td><td>Mitel / MiCollab</td><td>2026-12-18</td><td>2026-12-21</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-146879" target="_blank" rel="noopener noreferrer">CVE-2026-146879</a></td><td>Mitel / MiCollab</td><td>2026-12-18</td><td>2026-12-21</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-146868" target="_blank" rel="noopener noreferrer">CVE-2026-146868</a></td><td>Mitel / MiCollab and MiVoice</td><td>2026-12-18</td><td>2026-12-21</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-146859" target="_blank" rel="noopener noreferrer">CVE-2026-146859</a></td><td>Mitel / MiCollab</td><td>2026-12-18</td><td>2026-12-21</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-146857" target="_blank" rel="noopener noreferrer">CVE-2026-146857</a></td><td>Mitel / MiCollab</td><td>2026-12-18</td><td>2026-12-21</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155117" target="_blank" rel="noopener noreferrer">CVE-2026-155117</a></td><td>Mitel / MiCollab</td><td>2026-12-18</td><td>2026-12-21</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155111" target="_blank" rel="noopener noreferrer">CVE-2026-155111</a></td><td>Mitel / MiCollab</td><td>2026-12-18</td><td>2026-12-21</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155112" target="_blank" rel="noopener noreferrer">CVE-2026-155112</a></td><td>Mitel / MiCollab</td><td>2026-12-18</td><td>2026-12-21</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-151754" target="_blank" rel="noopener noreferrer">CVE-2026-151754</a></td><td>Barracuda Networks / Email Security Gateway (ESG)</td><td>2026-12-17</td><td>2026-12-20</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-154269" target="_blank" rel="noopener noreferrer">CVE-2026-154269</a></td><td>Drupal / Core</td><td>2026-12-17</td><td>2026-12-20</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-133146" target="_blank" rel="noopener noreferrer">CVE-2026-133146</a></td><td>Ping Identity / PingAM</td><td>2026-12-17</td><td>2026-12-20</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2022-32793" target="_blank" rel="noopener noreferrer">CVE-2022-32793</a></td><td>Apple / Multiple Products</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2022-26771" target="_blank" rel="noopener noreferrer">CVE-2022-26771</a></td><td>Apple / Multiple Products</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2024-3157" target="_blank" rel="noopener noreferrer">CVE-2024-3157</a></td><td>Google / Chromium</td><td>2026-12-16</td><td>2026-12-30</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-120017" target="_blank" rel="noopener noreferrer">CVE-2026-120017</a></td><td>SAP / NetWeaver AS ABAP and ABAP Platform</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2025-29927" target="_blank" rel="noopener noreferrer">CVE-2025-29927</a></td><td>Vercel / Next.js</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-86934" target="_blank" rel="noopener noreferrer">CVE-2026-86934</a></td><td>Claris / FileMaker Server</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-58072" target="_blank" rel="noopener noreferrer">CVE-2026-58072</a></td><td>Veeam / Service Provider Console</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-58073" target="_blank" rel="noopener noreferrer">CVE-2026-58073</a></td><td>Veeam / Service Provider Console</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-41225" target="_blank" rel="noopener noreferrer">CVE-2026-41225</a></td><td>F5 / BIG-IP</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2025-54249" target="_blank" rel="noopener noreferrer">CVE-2025-54249</a></td><td>Adobe / Experience Manager</td><td>2026-12-16</td><td>2026-12-30</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2025-4576" target="_blank" rel="noopener noreferrer">CVE-2025-4576</a></td><td>Liferay / Portal and DXP</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2025-4123" target="_blank" rel="noopener noreferrer">CVE-2025-4123</a></td><td>Grafana / Grafana</td><td>2026-12-16</td><td>2026-12-30</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2025-4388" target="_blank" rel="noopener noreferrer">CVE-2025-4388</a></td><td>Liferay / Portal and DXP</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2025-46337" target="_blank" rel="noopener noreferrer">CVE-2025-46337</a></td><td>ADOdb / ADOdb</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2024-38474" target="_blank" rel="noopener noreferrer">CVE-2024-38474</a></td><td>Apache / HTTP Server</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2024-25608" target="_blank" rel="noopener noreferrer">CVE-2024-25608</a></td><td>Liferay / Portal and DXP</td><td>2026-12-16</td><td>2026-12-30</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2024-37152" target="_blank" rel="noopener noreferrer">CVE-2024-37152</a></td><td>Argo Project / Argo CD</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2023-45648" target="_blank" rel="noopener noreferrer">CVE-2023-45648</a></td><td>Apache / Tomcat</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2022-0342" target="_blank" rel="noopener noreferrer">CVE-2022-0342</a></td><td>Zyxel / Multiple Firewalls</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-142383" target="_blank" rel="noopener noreferrer">CVE-2026-142383</a></td><td>Fortinet / FortiWeb</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-131524" target="_blank" rel="noopener noreferrer">CVE-2026-131524</a></td><td>Cisco / Secure Firewall Adaptive Security Appliance (ASA) Software and Secure Firewall Threat Defense (FTD) Software</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-145705" target="_blank" rel="noopener noreferrer">CVE-2026-145705</a></td><td>Microsoft / Windows</td><td>2026-12-16</td><td>2026-12-19</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-142119" target="_blank" rel="noopener noreferrer">CVE-2026-142119</a></td><td>ONLYOFFICE / Workspace</td><td>2026-12-15</td><td>2026-12-18</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-123903" target="_blank" rel="noopener noreferrer">CVE-2026-123903</a></td><td>Broadcom / VMware vCenter Server</td><td>2026-12-15</td><td>2026-12-18</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    Data sources: &nbsp;
+    <a href="https://nvd.nist.gov/" target="_blank" rel="noopener noreferrer">NVD (National Vulnerability Database)</a>
+    &nbsp;&bull;&nbsp;
+    <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">CISA Known Exploited Vulnerabilities Catalog</a>
+    <br><br>
+    Generated by Vulnerability Intelligence Pipeline &bull; 2026-12-19T13:52:02Z
+  </footer>
+</div>
+
+<script>
+const sortState = {};
+function sortTable(tableId, col) {
+  const table = document.getElementById(tableId);
+  const tbody = table.querySelector('tbody');
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  const key = tableId + ':' + col;
+  const asc = sortState[key] !== true;
+  sortState[key] = asc;
+
+  // Update sort icons
+  table.querySelectorAll('th').forEach((th, i) => {
+    th.classList.toggle('sorted', i === col);
+    const icon = th.querySelector('.sort-icon');
+    if (icon) icon.textContent = i === col ? (asc ? '↑' : '↓') : '⇅';
+  });
+
+  rows.sort((a, b) => {
+    const aText = (a.cells[col] ? a.cells[col].textContent : '').trim();
+    const bText = (b.cells[col] ? b.cells[col].textContent : '').trim();
+    const aNum = parseFloat(aText);
+    const bNum = parseFloat(bText);
+    if (!isNaN(aNum) && !isNaN(bNum)) return asc ? aNum - bNum : bNum - aNum;
+    return asc ? aText.localeCompare(bText) : bText.localeCompare(aText);
+  });
+
+  rows.forEach(r => tbody.appendChild(r));
+}
+</script>
+
+</body>
+</html>
