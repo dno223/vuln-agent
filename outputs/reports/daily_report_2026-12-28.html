@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vulnerability Intelligence Report — 2026-12-28</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2d3148;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --accent: #6366f1;
+    --critical: #dc2626;
+    --high: #ea580c;
+    --medium: #ca8a04;
+    --success: #16a34a;
+  }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace; line-height: 1.6; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Header */
+  .header { background: linear-gradient(135deg, #1a1d27 0%, #0f1117 100%); border-bottom: 1px solid var(--border); padding: 24px 32px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .header-left h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.01em; color: #f1f5f9; }
+  .header-left h1 span { color: var(--accent); }
+  .header-meta { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+  .risk-badge { display: inline-flex; align-items: center; gap: 6px; padding: 8px 20px; border-radius: 9999px; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.05em; text-transform: uppercase; background: #dc262622; color: #dc2626; border: 2px solid #dc2626; }
+  .risk-dot { width: 8px; height: 8px; border-radius: 50%; background: #dc2626; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* Layout */
+  .container { max-width: 1400px; margin: 0 auto; padding: 32px; }
+
+  /* KPI cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; }
+  .kpi-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 8px; }
+  .kpi-value { font-size: 2.5rem; font-weight: 700; line-height: 1; color: #f1f5f9; }
+  .kpi-value.danger { color: var(--critical); }
+  .kpi-value.warn { color: var(--high); }
+  .kpi-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+  /* Sections */
+  .section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+  .section-title { font-size: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .section p { color: var(--text-muted); line-height: 1.8; }
+
+  /* Action list */
+  .action-list { padding-left: 20px; }
+  .action-list li { color: var(--text-muted); margin-bottom: 10px; padding-left: 4px; line-height: 1.7; }
+  .action-list li::marker { color: var(--accent); font-weight: 700; }
+  .empty-msg { color: var(--text-muted); font-style: italic; }
+
+  /* Tables */
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  th { background: var(--surface2); padding: 10px 14px; text-align: left; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap; }
+  th:hover { color: var(--text); }
+  th .sort-icon { margin-left: 4px; opacity: 0.4; }
+  th.sorted .sort-icon { opacity: 1; color: var(--accent); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .empty-row { text-align: center; color: var(--text-muted); font-style: italic; padding: 24px; }
+  .desc-cell { max-width: 500px; color: var(--text-muted); font-size: 0.8rem; }
+
+  /* Score badges */
+  .score-badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; }
+  .score-badge.critical { background: #dc262622; color: #dc2626; border: 1px solid #dc262644; }
+  .score-badge.high { background: #ea580c22; color: #ea580c; border: 1px solid #ea580c44; }
+  .score-badge.medium { background: #ca8a0422; color: #ca8a04; border: 1px solid #ca8a0444; }
+
+  /* Misc badges */
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+  .ransomware-known { background: #dc262622; color: #dc2626; border: 1px solid #dc262644; }
+  .ransomware-unknown { background: #37415122; color: #94a3b8; border: 1px solid #37415144; }
+  .cve-link { color: var(--accent); font-family: monospace; }
+
+  /* Warning */
+  .warning-box { background: #78350f22; border: 1px solid #92400e; border-radius: 8px; padding: 16px; margin-bottom: 24px; color: #fbbf24; font-size: 0.875rem; }
+  .warning-box ul { padding-left: 16px; margin-top: 8px; }
+
+  /* Footer */
+  footer { margin-top: 48px; padding: 24px 0; border-top: 1px solid var(--border); text-align: center; color: var(--text-muted); font-size: 0.8rem; }
+  footer a { color: var(--text-muted); }
+  footer a:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Vulnerability <span>Intelligence</span> Report</h1>
+    <div class="header-meta">Date: 2026-12-28 &nbsp;|&nbsp; Generated: 2026-12-28T18:34:38Z</div>
+  </div>
+  <div class="risk-badge">
+    <span class="risk-dot"></span>
+    Critical Risk
+  </div>
+</div>
+
+<div class="container">
+  
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total CVEs Found</div>
+      <div class="kpi-value danger">140</div>
+      <div class="kpi-sub">CVSS &ge; 7.0 in last 24h</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">CVSS Avg Score</div>
+      <div class="kpi-value warn">8.2</div>
+      <div class="kpi-sub">across all found CVEs</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">KEV New Entries</div>
+      <div class="kpi-value danger">6</div>
+      <div class="kpi-sub">added in last 7 days</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">KEV Due This Week</div>
+      <div class="kpi-value ">0</div>
+      <div class="kpi-sub">remediation deadlines</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Executive Summary</div>
+    <p>Our environment faces significant exposure across 140 high-severity CVEs, with the most critical being four Easypanel vulnerabilities scoring 9.9 CVSS, enabling potential remote code execution and container escape. Apache MINA SSHD contains three serious flaws allowing authentication bypass and pre-authentication denial of service. Additionally, six new CISA Known Exploited Vulnerabilities were added this week affecting Quantum CatDV, Six Apart Movable Type, and ServiceNow AI Platform, indicating active threat actor exploitation in the wild. Immediate remediation prioritization is required to reduce organizational risk.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Risk Narrative</div>
+    <p>The current threat landscape reflects converging risks from critical infrastructure vulnerabilities and actively exploited weaknesses. The Easypanel CVSS 9.9 flaws represent severe business risk, potentially allowing attackers to execute arbitrary commands within containerized environments, threatening data confidentiality and service availability. Apache MINA SSHD authentication flaws expose SSH infrastructure to unauthorized access and service disruption. The six new CISA KEV additions signal organized threat actor activity targeting enterprise platforms including ServiceNow, amplifying the likelihood of exploitation against unpatched systems. Combined, these vulnerabilities expose the organization to ransomware deployment, data exfiltration, and prolonged service outages with significant operational and reputational consequences.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Prioritized Action Items</div>
+    <ol class='action-list'><li>Patch all Easypanel instances to versions above 2.32.0 immediately, as the four CVSS 9.9 vulnerabilities enable remote code execution and container shell compromise.</li>
+<li>Upgrade Apache MINA SSHD to version 2.21.0 or 3.0.0-M8 or later to remediate authentication bypass and pre-auth denial-of-service vulnerabilities.</li>
+<li>Audit and remediate all systems running Quantum CatDV and Six Apart Movable Type affected by newly added CISA KEV entries, as active exploitation is confirmed.</li>
+<li>Apply available patches or mitigations to ServiceNow AI Platform addressing CVE-2026-138442, which has been confirmed exploited in the wild by CISA.</li>
+<li>Conduct a full inventory review of College Management System and Internet Cafe Management System deployments to assess exposure from the remaining high-severity CVEs.</li></ol>
+  </div>
+
+  <div class="section">
+    <div class="section-title">High Severity CVEs — 140 found (CVSS &ge; 7.0)</div>
+    <div class="table-wrapper">
+      <table id="cve-table">
+        <thead>
+          <tr>
+            <th onclick="sortTable('cve-table',0)" data-col="0">CVE ID <span class="sort-icon">&#8597;</span></th>
+            <th onclick="sortTable('cve-table',1)" data-col="1">CVSS <span class="sort-icon">&#8597;</span></th>
+            <th onclick="sortTable('cve-table',2)" data-col="2">Published <span class="sort-icon">&#8597;</span></th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160246" target="_blank" rel="noopener noreferrer">CVE-2026-160246</a></td><td><span class="score-badge high">7.3</span></td><td>2026-12-27</td><td class="desc-cell">A vulnerability was determined in arajajyothibabu College-Management-System up to b6a5f5876ae3009648bd3c3a87773ad43fc4c2b4. This issue affects some unknown processing of the file studentlogin.php of t…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160247" target="_blank" rel="noopener noreferrer">CVE-2026-160247</a></td><td><span class="score-badge high">7.3</span></td><td>2026-12-27</td><td class="desc-cell">A security flaw has been discovered in arajajyothibabu College-Management-System up to b6a5f5876ae3009648bd3c3a87773ad43fc4c2b4. The affected element is an unknown function of the file viewletter.php …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-113878" target="_blank" rel="noopener noreferrer">CVE-2026-113878</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-27</td><td class="desc-cell">Missing critical step in gssapi-with-mic SSH authentication in sshd-core in Apache MINA SSHD, versions 0.6.0 to 2.20.1 and 3.0.0-M1 to 3.0.0-M7.
+
+
+
+
+Apache MINA SSHD is a Java library for client- and …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-133125" target="_blank" rel="noopener noreferrer">CVE-2026-133125</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-27</td><td class="desc-cell">An out-of-memory condition in component sshd-core of Apache MINA SSHD, versions < 2.21.0 and 3.0.0-M1 to 3.0.0-M7, may lead to pre-auth DoS in SSH servers implemented using the library.
+
+
+
+
+Apache MIN…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-145781" target="_blank" rel="noopener noreferrer">CVE-2026-145781</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-27</td><td class="desc-cell">Improper workflow enforcement in component sshd-core in Apache MINA SSHD, versions <= 2.20.1 and 3.0.0-M1 to 3.0.0-M7 can lead to an SSH server accepting multiple SSH_MSG_SERVICE_REQUESTs for the same…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160307" target="_blank" rel="noopener noreferrer">CVE-2026-160307</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-27</td><td class="desc-cell">A flaw has been found in Easypanel up to 2.30.0. This affects an unknown part of the file /ws/containerShell of the component Container Shell. This manipulation causes missing authorization. The attac…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160308" target="_blank" rel="noopener noreferrer">CVE-2026-160308</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-27</td><td class="desc-cell">A vulnerability has been found in Easypanel up to 2.32.0. This vulnerability affects the function projects.getDockerContainers of the component tRPC Endpoint. Such manipulation leads to missing author…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160309" target="_blank" rel="noopener noreferrer">CVE-2026-160309</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-27</td><td class="desc-cell">A vulnerability was found in Easypanel up to 2.32.0. This issue affects some unknown processing of the file /ws/serviceLogs of the component serviceLogs WebSocket Endpoint. Performing a manipulation o…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160310" target="_blank" rel="noopener noreferrer">CVE-2026-160310</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-27</td><td class="desc-cell">A vulnerability was determined in Easypanel up to 2.32.0. Impacted is an unknown function of the file /api/upload-code of the component Source Code Upload API Endpoint. Executing a manipulation of the…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160314" target="_blank" rel="noopener noreferrer">CVE-2026-160314</a></td><td><span class="score-badge high">7.3</span></td><td>2026-12-27</td><td class="desc-cell">A security flaw has been discovered in SourceCodester Internet Cafe Management System 1.0. The impacted element is the function require_admin of the file app/login.php of the component Login Page. The…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160317" target="_blank" rel="noopener noreferrer">CVE-2026-160317</a></td><td><span class="score-badge critical">10.0</span></td><td>2026-12-27</td><td class="desc-cell">A vulnerability was detected in Tektronix Series DPO up to 2.24.4/2.26.13/2.28.19. Affected is an unknown function of the component SetSFPAdapterInfo daemon. Performing a manipulation results in os co…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160320" target="_blank" rel="noopener noreferrer">CVE-2026-160320</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-27</td><td class="desc-cell">A flaw has been found in QiYou iYouInstaller 7.2.0.187. Affected by this vulnerability is the function sub_140001754 in the library JYWinRing0.sys of the component Kernel-Mode Driver. Executing a mani…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-145734" target="_blank" rel="noopener noreferrer">CVE-2026-145734</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-27</td><td class="desc-cell">In HAProxy before 3.4.9, a reachable assertion in the HTTP/3 implementation of allows a remote, unauthenticated attacker to crash the entire HAProxy process by sending a crafted HTTP/3 stream ending i…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-145756" target="_blank" rel="noopener noreferrer">CVE-2026-145756</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-27</td><td class="desc-cell">HAProxy before 3.4.8, when a QUIC listener is configured, allows a remote unauthenticated attacker to cause a denial of service (process crash) by sending an HTTP/3 request whose trailers cannot be mo…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-145758" target="_blank" rel="noopener noreferrer">CVE-2026-145758</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-27</td><td class="desc-cell">HAProxy before 3.4.8 allows a remote unauthenticated attacker to cause a denial of service (process crash) by sending an HTTP/2 request whose trailers fill the receive buffer. The stream cannot recove…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-145759" target="_blank" rel="noopener noreferrer">CVE-2026-145759</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-27</td><td class="desc-cell">HAProxy before 3.4.8 allows a remote unauthenticated attacker to cause a denial of service (process crash) by sending crafted HTTP/2 CONTINUATION frames. While handling them, HAProxy calls b_move() bu…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160325" target="_blank" rel="noopener noreferrer">CVE-2026-160325</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-27</td><td class="desc-cell">A vulnerability was identified in Easypanel up to 2.32.0. This issue affects the function services.wordpress.activatePlugin/services.wordpress.createUser/services.wordpress.optionAdd/services.wordpres…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160464" target="_blank" rel="noopener noreferrer">CVE-2026-160464</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-28</td><td class="desc-cell">A security flaw has been discovered in GL.iNet AR150, SF1200, S1300 and USB150 3.216/3.218. Impacted is an unknown function of the file /api/internet/ping of the component Ping/Traceroute. Performing …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160465" target="_blank" rel="noopener noreferrer">CVE-2026-160465</a></td><td><span class="score-badge critical">9.1</span></td><td>2026-12-28</td><td class="desc-cell">A weakness has been identified in GL.iNet GL-AR150, GL-S1300, GL-SF1200 and GL-USB150 3.216/3.218. The affected element is an unknown function of the file /www/api of the component DNS Set Handler. Ex…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160625" target="_blank" rel="noopener noreferrer">CVE-2026-160625</a></td><td><span class="score-badge high">8.3</span></td><td>2026-12-28</td><td class="desc-cell">Aegra-cli before 0.14.1 contains an insecure default configuration vulnerability in the aegra dev command that binds to 0.0.0.0 with AUTH_TYPE=noop by copying .env.example. Attackers on the same netwo…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160628" target="_blank" rel="noopener noreferrer">CVE-2026-160628</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-28</td><td class="desc-cell">pH7Builder 1.4.0 before 18.5.0 contains an authentication bypass vulnerability in VerificationCodeFormProcess that trusts the account type from the URL during two-factor verification. Self-registered …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160630" target="_blank" rel="noopener noreferrer">CVE-2026-160630</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-28</td><td class="desc-cell">pH7Builder 14.3.6 before 18.6.0 contains a web cache poisoning vulnerability that allows unauthenticated attackers to store attacker-controlled URLs by forging the HTTP Host header. Attackers can send…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160635" target="_blank" rel="noopener noreferrer">CVE-2026-160635</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">facileManager before 6.0.11 contains an incorrect authorization vulnerability in fm_users::editUser() that allows authenticated non-admin users to modify authorization columns like user_group and acco…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160636" target="_blank" rel="noopener noreferrer">CVE-2026-160636</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-28</td><td class="desc-cell">BorgBackup Server before 2.102.5 contains a protection mechanism failure that allows a compromised backup client to permanently delete its backups because borg serve --append-only in bin/bbs-ssh-gate …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160639" target="_blank" rel="noopener noreferrer">CVE-2026-160639</a></td><td><span class="score-badge critical">9.0</span></td><td>2026-12-28</td><td class="desc-cell">Radar 1.4.4 before 1.21.5 contains a remote code execution vulnerability that allows users who can edit Secrets to run commands via untrusted kubeconfig exec plugins in handleCAPIClusterConnect(). Att…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-93906" target="_blank" rel="noopener noreferrer">CVE-2026-93906</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-28</td><td class="desc-cell">An unbound SQL query in XWiki Task Manager Application before 3.11.0 allows remote attackers to slow down the instance by requesting many tasks.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-138593" target="_blank" rel="noopener noreferrer">CVE-2026-138593</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">H323 in Pexip Infinity before 42.1 is affected by improper input validation in the signaling implementation that allows a remote attacker to trigger a software abort resulting in a denial of service.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-138594" target="_blank" rel="noopener noreferrer">CVE-2026-138594</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Pexip Infinity 41.x through 42.x before 42.1 are affected by improper input validation in the media implementation that allows a remote attacker to trigger a software abort resulting in a denial of se…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-138595" target="_blank" rel="noopener noreferrer">CVE-2026-138595</a></td><td><span class="score-badge high">8.2</span></td><td>2026-12-28</td><td class="desc-cell">Pexip Infinity before 41.2, plus 42.0, is affected by improper input validation in the media implementation that allows a remote attacker to trigger out-of-bounds read, potentially leading to informat…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-138596" target="_blank" rel="noopener noreferrer">CVE-2026-138596</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Pexip Infinity before 41.2, plus 42.0, is affected by improper input validation in the media implementation that allows a remote attacker to trigger a software abort resulting in a denial of service.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-138597" target="_blank" rel="noopener noreferrer">CVE-2026-138597</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-28</td><td class="desc-cell">Pexip Infinity before 41.2, plus 42.0, is affected by improper access control that allows an administrative user with insufficient privileges to restore a backup file on a Pexip Infinity Management No…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-138598" target="_blank" rel="noopener noreferrer">CVE-2026-138598</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Pexip Infinity 36.x through 41.x before 41.2, plus 42.0, is affected by improper access control that allows a remote attacker to access a diagnostic snapshot on a Pexip Infinity Management Node.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-138599" target="_blank" rel="noopener noreferrer">CVE-2026-138599</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-28</td><td class="desc-cell">Pexip Infinity before 41.2, plus 42.0, is affected by improper input validation that allows a remote attacker to execute code remotely as an unprivileged user on a Pexip Infinity Conferencing Node.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-145753" target="_blank" rel="noopener noreferrer">CVE-2026-145753</a></td><td><span class="score-badge high">8.3</span></td><td>2026-12-28</td><td class="desc-cell">Pexip Infinity before 42.1 is affected by improper neutralization of input when rendering chat messages in the legacy webapp2 client, allowing another meeting participant to execute code within anothe…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160650" target="_blank" rel="noopener noreferrer">CVE-2026-160650</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-28</td><td class="desc-cell">jupyter-mcp-server 0.22.1 before 2.2.6 contains a missing authorization vulnerability in the connect_to_jupyter MCP tool that lets callers repoint backend Jupyter configuration. Attackers able to invo…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160651" target="_blank" rel="noopener noreferrer">CVE-2026-160651</a></td><td><span class="score-badge critical">10.0</span></td><td>2026-12-28</td><td class="desc-cell">sshpiper before 1.6.4 contains an authentication bypass vulnerability in the kubernetes and yaml plugins, whose TestPassword() functions return true without configured htpasswd or authorized_keys. Una…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160653" target="_blank" rel="noopener noreferrer">CVE-2026-160653</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">go-libp2p 0.42.0 before 0.54.0 contains a resource limit bypass in the WebTransport listener httpHandler that releases connection scopes on failed requests without verifying ownership. Unauthenticated…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160654" target="_blank" rel="noopener noreferrer">CVE-2026-160654</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-28</td><td class="desc-cell">Semantic Notes Vault MCP (obsidian-mcp-plugin) before 0.13.4 contains a code injection vulnerability in ExpressionEvaluator.evaluate() that allows attackers to bypass assertNoForbiddenAccess() using n…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160656" target="_blank" rel="noopener noreferrer">CVE-2026-160656</a></td><td><span class="score-badge high">8.0</span></td><td>2026-12-28</td><td class="desc-cell">Dromara Warm-Flow 1.8.6 before 2.1.2 contains an expression language injection vulnerability in SpelHelper.parseExpression() that allows attackers to bypass the SpEL sandbox through a BeanFactoryResol…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160657" target="_blank" rel="noopener noreferrer">CVE-2026-160657</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-28</td><td class="desc-cell">Papercut SMTP 8.0.0 before 8.1.1 contains a missing authentication vulnerability in the PUT /api/rules handler that allows unauthenticated attackers to store Invoke Process rules. Attackers can set Pr…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160658" target="_blank" rel="noopener noreferrer">CVE-2026-160658</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-28</td><td class="desc-cell">PegaProx before 1.6.0 contains an authorization bypass vulnerability in update_vm_config_api() and the cdrom route that allows authenticated users to access foreign guest disks by naming other guests'…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160659" target="_blank" rel="noopener noreferrer">CVE-2026-160659</a></td><td><span class="score-badge high">7.7</span></td><td>2026-12-28</td><td class="desc-cell">RustFS 1.0.5 before 1.1.0-preview.1 contains a stored cross-site scripting vulnerability in the Console PDF preview caused by a time-of-check time-of-use race between the ContentType check and the uns…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160660" target="_blank" rel="noopener noreferrer">CVE-2026-160660</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Etherpad before 3.3.22 on Windows contains a path traversal vulnerability in sanitizeRoot() that allows unauthenticated attackers to read files by supplying drive-relative pathnames that bypass absolu…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160661" target="_blank" rel="noopener noreferrer">CVE-2026-160661</a></td><td><span class="score-badge high">7.3</span></td><td>2026-12-28</td><td class="desc-cell">TREK 5.0.0 before 5.2.0 contains an authentication bypass vulnerability because the email_self_asserted backfill migration skips admin-created accounts, letting the OIDC login guard link SSO identitie…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160662" target="_blank" rel="noopener noreferrer">CVE-2026-160662</a></td><td><span class="score-badge high">7.2</span></td><td>2026-12-28</td><td class="desc-cell">Atlantis 0.30.0 before 0.50.0 contains an OS command injection vulnerability in buildCommandString() that allows attackers to execute commands by embedding shell metacharacters in repository names. At…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160663" target="_blank" rel="noopener noreferrer">CVE-2026-160663</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains a path traversal vulnerability in the HTTP client slots that allows authenticated users to reach unauthorized upstream API operations by injecting dot segments into path …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160665" target="_blank" rel="noopener noreferrer">CVE-2026-160665</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an uncontrolled recursion vulnerability in Node.Clone() that allows unauthenticated attackers to crash the backend by cloning a node whose value is itself. Attackers can …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160666" target="_blank" rel="noopener noreferrer">CVE-2026-160666</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an insufficient session expiration vulnerability in the refresh-ticket endpoint that allows users to renew tokens without database validation. Attackers with revoked role…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160667" target="_blank" rel="noopener noreferrer">CVE-2026-160667</a></td><td><span class="score-badge high">7.7</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an insufficiently protected credentials vulnerability in the mail plugin helpers that allows sandboxed users to leak configured mail credentials via empty server override…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160668" target="_blank" rel="noopener noreferrer">CVE-2026-160668</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains a memory allocation with excessive size value vulnerability in the [format] slot that allows unauthenticated attackers to exhaust memory by supplying unbounded format wid…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160669" target="_blank" rel="noopener noreferrer">CVE-2026-160669</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an inefficient algorithmic complexity vulnerability in the [html2lambda] and [html2markdown] slots that allows unauthenticated attackers to exhaust CPU by submitting deep…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160672" target="_blank" rel="noopener noreferrer">CVE-2026-160672</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains a credential disclosure vulnerability that allows sandboxed Hyperlambda to set arbitrary response headers through the response.headers.set slot in SetHeader.cs. Remote at…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160673" target="_blank" rel="noopener noreferrer">CVE-2026-160673</a></td><td><span class="score-badge high">8.2</span></td><td>2026-12-28</td><td class="desc-cell">Magic through 24.5.19 contains a cross-site scripting vulnerability in the dashboard because oidcAuthorizeUrl() in oidc.ts builds sign-in addresses from OpenID provider URLs without scheme validation.…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160674" target="_blank" rel="noopener noreferrer">CVE-2026-160674</a></td><td><span class="score-badge high">8.2</span></td><td>2026-12-28</td><td class="desc-cell">The Magic Cloud OAuth module before 1.0.1 contains a cross-site scripting and open redirect vulnerability in authorize.get.hl that serves the consent page without validating redirect_uri when client_i…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160675" target="_blank" rel="noopener noreferrer">CVE-2026-160675</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an unverified password change vulnerability in the magic.auth.change-password slot that allows attackers to reset passwords without the old password or role verification.…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160676" target="_blank" rel="noopener noreferrer">CVE-2026-160676</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-28</td><td class="desc-cell">The Magic Cloud MCP module before 1.0.1 contains a missing authorization vulnerability in tools.hl that allows authenticated users to bypass interceptor.hl role checks by executing endpoint files dire…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160677" target="_blank" rel="noopener noreferrer">CVE-2026-160677</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an uncontrolled recursion vulnerability in the [apply] slot, where Transform() in Apply.cs recurses into template children without any depth limit. Unauthenticated attack…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160678" target="_blank" rel="noopener noreferrer">CVE-2026-160678</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an uncontrolled recursion vulnerability in the [or] and [and] slots that allows unauthenticated attackers to crash the server by bypassing execution depth limits. Attacke…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160679" target="_blank" rel="noopener noreferrer">CVE-2026-160679</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an uncontrolled recursion vulnerability in lambda expression evaluation that allows unauthenticated attackers to crash the server by chaining unlimited iterators. Attacke…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160680" target="_blank" rel="noopener noreferrer">CVE-2026-160680</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an infinite loop vulnerability in the [validators.default] slot that allows unauthenticated attackers to exhaust server processors by targeting a ** descendants expressio…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160681" target="_blank" rel="noopener noreferrer">CVE-2026-160681</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an inefficient algorithmic complexity vulnerability in the ** and ! expression iterators, where AllDescendants() in Iterator.cs returns duplicate descendants. Unauthentic…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160682" target="_blank" rel="noopener noreferrer">CVE-2026-160682</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an allocation of resources without limits vulnerability in the JSON request handler in RequestHandlers.cs that parses entire request bodies before authentication. Unauthe…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160684" target="_blank" rel="noopener noreferrer">CVE-2026-160684</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Magic before 24.5.19 contains an infinite loop vulnerability in the [yield] slot that allows unauthenticated attackers to exhaust resources by supplying self-referencing expressions. Attackers can ret…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-138588" target="_blank" rel="noopener noreferrer">CVE-2026-138588</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-28</td><td class="desc-cell">Pexip Infinity before 41.2, plus 42.0, is affected by improper input validation (for an internal service) that allows a local attacker to execute code as a privileged user on a Pexip Infinity Conferen…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-138589" target="_blank" rel="noopener noreferrer">CVE-2026-138589</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Pexip Infinity before 42.1 is affected by improper input validation in the signaling implementation that allows a remote attacker to trigger a software abort, resulting in a denial of service.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-138592" target="_blank" rel="noopener noreferrer">CVE-2026-138592</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">SIP in Pexip Infinity before 42.1 is affected by improper input validation in the signaling implementation that allows a remote attacker to trigger a software abort resulting in a denial of service.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160487" target="_blank" rel="noopener noreferrer">CVE-2026-160487</a></td><td><span class="score-badge critical">10.0</span></td><td>2026-12-28</td><td class="desc-cell">A security vulnerability has been detected in TRENDnet TEW-632BRP 1.10B32. Impacted is the function httpd_main of the file /sbin/httpd of the component HNAP Handler. Such manipulation leads to missing…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-158844" target="_blank" rel="noopener noreferrer">CVE-2026-158844</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-28</td><td class="desc-cell">A missing authorization vulnerability exists in GROWI. If this vulnerability is exploited, a user with a valid login session on the affected product may be able to remove the restrictions set by an ad…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160494" target="_blank" rel="noopener noreferrer">CVE-2026-160494</a></td><td><span class="score-badge high">7.3</span></td><td>2026-12-28</td><td class="desc-cell">A security flaw has been discovered in EricLBuehler mistral.rs up to 0.8.17. Affected by this issue is the function parse_image_url of the file mistralrs-server-core/src/util.rs of the component Media…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160687" target="_blank" rel="noopener noreferrer">CVE-2026-160687</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Geode Server (geode-sdk/server) 0.1.0 before 0.61.4 does not effectively rate-limit the POST /v1/login/github/poll endpoint. The last poll time is recorded inside a database transaction that is rolled…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160688" target="_blank" rel="noopener noreferrer">CVE-2026-160688</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-28</td><td class="desc-cell">Geode Server (geode-sdk/server) 0.56.0 before 0.61.4 re-downloads mod files from their original download URLs during the startup S3 migration and uploads them to storage without the hash and archive v…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160690" target="_blank" rel="noopener noreferrer">CVE-2026-160690</a></td><td><span class="score-badge critical">9.6</span></td><td>2026-12-28</td><td class="desc-cell">Geode Server (geode-sdk/server) 0.36.0 before 0.61.2 does not verify that a GitHub access token submitted to the POST /v1/login/github/token endpoint was issued to the server's own OAuth application. …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160691" target="_blank" rel="noopener noreferrer">CVE-2026-160691</a></td><td><span class="score-badge critical">9.0</span></td><td>2026-12-28</td><td class="desc-cell">Geode Server (geode-sdk/server) 0.39.2 before 0.61.2 treats a GitHub app installation token scoped to a single repository, including a GitHub Actions GITHUB_TOKEN, as proof of the repository owner's i…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160692" target="_blank" rel="noopener noreferrer">CVE-2026-160692</a></td><td><span class="score-badge high">8.3</span></td><td>2026-12-28</td><td class="desc-cell">Geode Server (geode-sdk/server) 0.1.0 before 0.61.3 keys GitHub device-flow login attempts by client IP address, and the POST /v1/login/github endpoint returns an existing unexpired login attempt to a…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-86559" target="_blank" rel="noopener noreferrer">CVE-2026-86559</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">The ZTE ZXSCP 1.0 product contains an unauthenticated interface, enabling attackers to spoof certain camera models to access the system.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-137692" target="_blank" rel="noopener noreferrer">CVE-2026-137692</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">TTSSH2 provided by TeraTerm Project contains an integer underflow vulnerability in an error handler. If a user connects to a malicious server, Tera Term may crash, or arbitrary code may be executed.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-137693" target="_blank" rel="noopener noreferrer">CVE-2026-137693</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">Tera Term and UTF-8 TeraTerm Pro provided by TeraTerm Project contain an out-of-bounds write vulnerability. If a user connects to a malicious server, the affected product may crash, or arbitrary code …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160694" target="_blank" rel="noopener noreferrer">CVE-2026-160694</a></td><td><span class="score-badge critical">9.1</span></td><td>2026-12-28</td><td class="desc-cell">ITfoxtec.Identity.Saml2 before 4.23.1 verifies the signature of an HTTP-Redirect binding message over a query string rebuilt by its own regex-based parser, but reads the SAML message itself from the w…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160695" target="_blank" rel="noopener noreferrer">CVE-2026-160695</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">The local API server in BloopAI Vibe Kanban (npm package vibe-kanban) before 0.1.47 listens on 127.0.0.1 without authentication and relied only on an Origin check, which also accepted any request whos…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160696" target="_blank" rel="noopener noreferrer">CVE-2026-160696</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-28</td><td class="desc-cell">In MaxKB before 2.10.11-lts, an incorrect authorization vulnerability in TaskSourceTriggerView.get and TaskSourceTriggerView.Operate.get (apps/trigger/views/trigger.py) allows any authenticated low-pr…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160600" target="_blank" rel="noopener noreferrer">CVE-2026-160600</a></td><td><span class="score-badge high">7.3</span></td><td>2026-12-28</td><td class="desc-cell">A security flaw has been discovered in OpenBMB ChatDev 0.1.0. Affected by this vulnerability is the function create_local_tool of the file server/routes/tools.py of the component Local Tool Installati…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-74924" target="_blank" rel="noopener noreferrer">CVE-2026-74924</a></td><td><span class="score-badge high">8.2</span></td><td>2026-12-28</td><td class="desc-cell">The MultiVendorX  WordPress plugin before 5.0.18 does not correctly authorise requests to its host MultiVendorX  WordPress plugin before 5.0.18's REST API, treating a permission grant intended for rea…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-79628" target="_blank" rel="noopener noreferrer">CVE-2026-79628</a></td><td><span class="score-badge high">8.2</span></td><td>2026-12-28</td><td class="desc-cell">The WPFunnels  WordPress plugin before 3.13.0, wpfunnels-pro WordPress plugin before 2.10.0 do not correctly verify that the caller owns the order named in a request before modifying it, and a second …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-79711" target="_blank" rel="noopener noreferrer">CVE-2026-79711</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">The Breeze Cache WordPress plugin before 2.5.14 does not validate a third-party service identifier it extracts from the rendered page before using it to build a remote request, and caches the fetched …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-84255" target="_blank" rel="noopener noreferrer">CVE-2026-84255</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-28</td><td class="desc-cell">The PrivateContent Free WordPress plugin before 1.6.0, Private Content WordPress plugin before 9.11.0 do not correctly validate a token before issuing an authentication cookie for a user identifier ta…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-88906" target="_blank" rel="noopener noreferrer">CVE-2026-88906</a></td><td><span class="score-badge high">8.6</span></td><td>2026-12-28</td><td class="desc-cell">The File Manager for Google Drive  WordPress plugin before 1.6.8 does not have proper authorisation on one of its file-removal handlers, allowing unauthenticated attackers to delete arbitrary files an…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-94237" target="_blank" rel="noopener noreferrer">CVE-2026-94237</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">The Square Gateway for GiveWP by WPExperts WordPress plugin before 1.3.3 does not perform any authorisation, nonce or capability check on one of its AJAX actions, allowing unauthenticated users to ret…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160603" target="_blank" rel="noopener noreferrer">CVE-2026-160603</a></td><td><span class="score-badge critical">10.0</span></td><td>2026-12-28</td><td class="desc-cell">A vulnerability was detected in Mercury MAX1500G 1.0_1.0.3_Build_20240624_Rel.41062. This vulnerability affects unknown code of the file /bin/dms of the component dms. The manipulation of the argument…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152831" target="_blank" rel="noopener noreferrer">CVE-2026-152831</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-28</td><td class="desc-cell">The Export Objects dialog "Preview" feature could execute code in 5.0.0 and 4.6.0 to 4.6.10 allows code execution</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-19242" target="_blank" rel="noopener noreferrer">CVE-2026-19242</a></td><td><span class="score-badge high">7.4</span></td><td>2026-12-28</td><td class="desc-cell">Use of Hard-coded Credentials vulnerability in Vadi Kurumsal Bilgi Sistemleri Digismart allows Read Sensitive Constants Within an Executable.
+
+This issue affects Digismart: from 4.4.1 through 2026-12-…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-155828" target="_blank" rel="noopener noreferrer">CVE-2026-155828</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">ProxMenux Monitor from 1.2.9 prior to 1.3.1 contains an OS command injection vulnerability in the Borg backup destination settings, which store the SSH key path without validation and place it unquote…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-140888" target="_blank" rel="noopener noreferrer">CVE-2026-140888</a></td><td><span class="score-badge critical">9.0</span></td><td>2026-12-28</td><td class="desc-cell">Insufficient encryption controls in HCL Digital Experience Compose could enable user impersonation, including of administrators, under specific conditions.</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-140889" target="_blank" rel="noopener noreferrer">CVE-2026-140889</a></td><td><span class="score-badge critical">9.3</span></td><td>2026-12-28</td><td class="desc-cell">In HCL Digital Experience and HCL Digital Experience Compose, Web Content Manager presentation templates are vulnerable to stored cross-site scripting (XSS).</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160825" target="_blank" rel="noopener noreferrer">CVE-2026-160825</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">pdf-reader before 2.17.0 contains an improper handling of highly compressed data vulnerability in PDF::Reader::LZW.decode that lacks any output size limit. Attackers can supply a crafted PDF whose sma…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160826" target="_blank" rel="noopener noreferrer">CVE-2026-160826</a></td><td><span class="score-badge high">7.4</span></td><td>2026-12-28</td><td class="desc-cell">WonderCMS before 3.7.2 contains an improper restriction of excessive authentication attempts vulnerability in loginAction() in index.php that lacks throttling, delay, or lockout. Unauthenticated remot…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160829" target="_blank" rel="noopener noreferrer">CVE-2026-160829</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">LuCI luci-app-firewall through 25.12.7 contains a stored cross-site scripting vulnerability in rule_src_txt() that places unescaped DHCP host names into a data-tooltip attribute rendered as HTML. Adja…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160835" target="_blank" rel="noopener noreferrer">CVE-2026-160835</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">pgwire 0.37.0 through 0.44.0 contains an improper authentication vulnerability in SimpleOidcValidator::validate() that accepts any RS256 token from the configured issuer without audience validation. A…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160836" target="_blank" rel="noopener noreferrer">CVE-2026-160836</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">pgwire 0.37.0 through 0.44.0 contains an improper authentication vulnerability in SimpleOidcValidator::validate() that matches database users against mutable preferred_username or unverified email cla…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160839" target="_blank" rel="noopener noreferrer">CVE-2026-160839</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">madong-admin through 5.1.6 contains a missing authorization vulnerability in ConfigController::getByGroup() that allows unauthenticated attackers to read stored sys_config entries by supplying arbitra…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160840" target="_blank" rel="noopener noreferrer">CVE-2026-160840</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-28</td><td class="desc-cell">FS PBX before 2.4.0 contains a missing authorization vulnerability in DomainController::bulkDelete() that allows authenticated users to delete arbitrary domains without the domain_delete permission. A…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160845" target="_blank" rel="noopener noreferrer">CVE-2026-160845</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-28</td><td class="desc-cell">kafe2 through 2.11.0 contains an unsafe deserialization vulnerability in kafe2/config/__init__.py that loads kafe2.yaml and kafe2.yml from the working directory using an unsafe yaml.Loader subclass. A…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160846" target="_blank" rel="noopener noreferrer">CVE-2026-160846</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-28</td><td class="desc-cell">CellProfiler through 4.2.9 contains an unsafe deserialization vulnerability in FilterObjects.load_classifier() that passes non-.txt classifier files to joblib.load() without verifying their format. At…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160847" target="_blank" rel="noopener noreferrer">CVE-2026-160847</a></td><td><span class="score-badge high">8.2</span></td><td>2026-12-28</td><td class="desc-cell">NASA CryptoLib through 1.5.2 contains an out-of-bounds write vulnerability in Crypto_Key_OTAR() that allows attackers to overflow buffers by supplying an unbounded key count via the pdu_len field. Att…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160850" target="_blank" rel="noopener noreferrer">CVE-2026-160850</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-28</td><td class="desc-cell">phpxmlrpc before 4.11.8 contains a PHP code injection vulnerability in Wrapper::buildWrapMethodSource() that allows malicious XML-RPC servers to inject code via unescaped method signature types. Attac…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160857" target="_blank" rel="noopener noreferrer">CVE-2026-160857</a></td><td><span class="score-badge high">7.3</span></td><td>2026-12-28</td><td class="desc-cell">NUnit Console 3.0.0 through 3.23.0 contains a deserialization of untrusted data vulnerability in TcpChannelUtils.CreateTcpChannel() that allows local users to execute code via unauthenticated .NET Rem…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160859" target="_blank" rel="noopener noreferrer">CVE-2026-160859</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-28</td><td class="desc-cell">NoteGen before 0.42.0 contains a cross-site scripting vulnerability that allows attackers to run JavaScript because mermaid-extension.tsx initializes Mermaid with securityLevel 'loose'. Attackers can …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160861" target="_blank" rel="noopener noreferrer">CVE-2026-160861</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-28</td><td class="desc-cell">Baihu Panel 1.1.17 before 1.8.2 contains a missing authentication vulnerability in TravelProxyMiddleware that allows unauthenticated attackers to proxy requests to child nodes with stored admin tokens…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160870" target="_blank" rel="noopener noreferrer">CVE-2026-160870</a></td><td><span class="score-badge high">8.1</span></td><td>2026-12-28</td><td class="desc-cell">Fusio fusio/impl before 8.10.8 contains an open redirect vulnerability in Identity::redirect() that allows unauthenticated attackers to bypass redirect_uri host validation using a backslash. Attackers…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160872" target="_blank" rel="noopener noreferrer">CVE-2026-160872</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-28</td><td class="desc-cell">Little Backup Box through 1.0.0 contains an OS command injection vulnerability in exec_command() in scripts/cmd.php that allows unauthenticated attackers to run commands via PARAM2. Attackers can inje…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160873" target="_blank" rel="noopener noreferrer">CVE-2026-160873</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-28</td><td class="desc-cell">PCLink before 5.2.1 contains a missing authentication vulnerability in the /ui/pairing routes that allows unauthenticated attackers to approve their own pairing requests. Attackers who can reach the P…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160877" target="_blank" rel="noopener noreferrer">CVE-2026-160877</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">bird-lg-go before 1.5.0 contains an incomplete input restriction in isBirdCommandAllowed() that allows unauthenticated attackers to send arbitrary show route queries to the BIRD control socket. Attack…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160880" target="_blank" rel="noopener noreferrer">CVE-2026-160880</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">MCP TypeScript SDK 1.10.0 before 1.30.1 and 2.0.0 before 2.1.0 contains a resource allocation without limits vulnerability in the Streamable HTTP server transport's handlePostRequest(). Unauthenticate…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160881" target="_blank" rel="noopener noreferrer">CVE-2026-160881</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">NanoClaw 2.0.0 before 2.0.15 contains a path traversal vulnerability in extractAttachmentFiles() in src/session-manager.ts that allows remote senders to write files outside the session inbox. Attacker…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160883" target="_blank" rel="noopener noreferrer">CVE-2026-160883</a></td><td><span class="score-badge high">7.6</span></td><td>2026-12-28</td><td class="desc-cell">Taskosaur before 0.1.3 contains a missing authorization vulnerability in AutomationController that allows any authenticated user to access other organizations' automation rules without membership chec…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160887" target="_blank" rel="noopener noreferrer">CVE-2026-160887</a></td><td><span class="score-badge critical">9.6</span></td><td>2026-12-28</td><td class="desc-cell">Pangolin 1.0.0-beta.9 before 1.26.0 contains an authentication bypass vulnerability in verifyResourceSession() that caches validated sessions by token alone, skipping resource binding checks on cache …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160888" target="_blank" rel="noopener noreferrer">CVE-2026-160888</a></td><td><span class="score-badge high">8.5</span></td><td>2026-12-28</td><td class="desc-cell">Jarvis Registry before asc0.6.0 contains a server-side request forgery vulnerability that allows authenticated low-privileged users to make the registry request caller-supplied URLs through pre-regist…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160889" target="_blank" rel="noopener noreferrer">CVE-2026-160889</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Gately before 0.7.7 contains an allocation of resources without limits vulnerability in the STUN UDP forwarder that ignores the rule's MaxConnections setting. Unauthenticated attackers can send single…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160890" target="_blank" rel="noopener noreferrer">CVE-2026-160890</a></td><td><span class="score-badge high">7.4</span></td><td>2026-12-28</td><td class="desc-cell">dumbproxy before 1.52.5 contains an improper certificate validation vulnerability in TLSFactoryFromURL() that skips server certificate verification when upstream URLs combine utls-fp with sni or peern…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160891" target="_blank" rel="noopener noreferrer">CVE-2026-160891</a></td><td><span class="score-badge high">7.4</span></td><td>2026-12-28</td><td class="desc-cell">RouteDNS before 1.0.6 contains an improper certificate hostname verification vulnerability in NewDTLSClient() in dtlsclient.go that sets the DTLS ServerName only when a bootstrap address is configured…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160897" target="_blank" rel="noopener noreferrer">CVE-2026-160897</a></td><td><span class="score-badge high">7.4</span></td><td>2026-12-28</td><td class="desc-cell">Authorizer 2.0.0-rc.1 before 2.5.4 contains an MFA bypass vulnerability that lets attackers obtain challenge sessions from ResendOTP by supplying only an e-mail or phone number. Attackers who can read…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160898" target="_blank" rel="noopener noreferrer">CVE-2026-160898</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">Teable before 2026-12-27T12-44-51Z.4511 contains an authorization bypass vulnerability that allows authenticated users to control link field storage keys without base validation. Attackers can set fkH…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-159083" target="_blank" rel="noopener noreferrer">CVE-2026-159083</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Forge, also called node-forge, is a native implementation of Transport Layer Security in JavaScript. Prior to 1.5.0, pki.verifyCertificateChain() does not bound the aggregate work spent checking attac…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-159117" target="_blank" rel="noopener noreferrer">CVE-2026-159117</a></td><td><span class="score-badge high">7.4</span></td><td>2026-12-28</td><td class="desc-cell">Forge, also called node-forge, is a native implementation of Transport Layer Security in JavaScript. From 1.4.3 until 1.5.0, the default verify callback used by forge.http and forge.xhr compares a URL…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160913" target="_blank" rel="noopener noreferrer">CVE-2026-160913</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-28</td><td class="desc-cell">Improper link resolution before file access ('link following') in RdiffRepo.fstat() in rdiffweb/core/librdiff.py in ikus-soft rdiffweb 7.2.2 and earlier (since 2.4.0) allows an authenticated user to r…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160941" target="_blank" rel="noopener noreferrer">CVE-2026-160941</a></td><td><span class="score-badge high">7.1</span></td><td>2026-12-28</td><td class="desc-cell">ToolJet through 4.0.18-lts contains an incorrect authorization vulnerability in defineAppAbility() that grants the RELEASE feature on every app without checking granular edit access. Authenticated bui…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160946" target="_blank" rel="noopener noreferrer">CVE-2026-160946</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">msgpack-java jackson-dataformat-msgpack before 0.9.14 contains a resource exhaustion vulnerability in MessagePackParser.nextToken() that skips checking nesting depth against StreamReadConstraints maxN…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160949" target="_blank" rel="noopener noreferrer">CVE-2026-160949</a></td><td><span class="score-badge high">7.6</span></td><td>2026-12-28</td><td class="desc-cell">DRYTRIX TimeTracker 4.1.0 before 5.25.1 contains a missing authorization vulnerability in app/services/workflow_engine.py that executes workflow rule actions against any project or task ID without acc…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160952" target="_blank" rel="noopener noreferrer">CVE-2026-160952</a></td><td><span class="score-badge high">7.8</span></td><td>2026-12-28</td><td class="desc-cell">APSW through 3.55.0.0 contains a command injection vulnerability in the shell's .dump command in apsw/shell.py, which writes sqlite_sequence seq values as raw unquoted text. Attackers can supply a cra…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160954" target="_blank" rel="noopener noreferrer">CVE-2026-160954</a></td><td><span class="score-badge critical">9.8</span></td><td>2026-12-28</td><td class="desc-cell">SOGo 2.0.0 before 5.12.13 contains an sql injection vulnerability in recordForEntryWithID: in GCSSessionsFolder.m that allows unauthenticated attackers to inject SQL through an unescaped session key. …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160955" target="_blank" rel="noopener noreferrer">CVE-2026-160955</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">Alinto SOGo 2.0.1 before 5.12.13 contains a path traversal vulnerability in draftFolderPath in SOGoDraftObject.m that appends unsanitized draft names to the mail spool path. Authenticated attackers ca…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160956" target="_blank" rel="noopener noreferrer">CVE-2026-160956</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">SOGo 3.0.0 before 5.12.13 contains a stack-based buffer overflow in initWithDaysAndOccurrences: in SOPE/NGCards/iCalByDayMask.m that copies recurrence rule day values without length checks. Authentica…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-160960" target="_blank" rel="noopener noreferrer">CVE-2026-160960</a></td><td><span class="score-badge critical">9.1</span></td><td>2026-12-28</td><td class="desc-cell">TranslateBooksWithLLMs before 1.8.2 contains a path traversal vulnerability in CheckpointManager.delete_checkpoint() that allows remote attackers to delete directories via the translation_id URL segme…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-152001" target="_blank" rel="noopener noreferrer">CVE-2026-152001</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Veraison Services is a set of attestation verification services based on Veraison components. Prior to 0.0.261000, unbounded evidence and other request payloads submitted to the verification, provisio…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-161164" target="_blank" rel="noopener noreferrer">CVE-2026-161164</a></td><td><span class="score-badge high">7.4</span></td><td>2026-12-28</td><td class="desc-cell">Forge, also called node-forge, is a native implementation of Transport Layer Security in JavaScript. Prior to 1.4.6, util.decode64() can decode a misplaced equals sign to a character above 0xFF, causi…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-161175" target="_blank" rel="noopener noreferrer">CVE-2026-161175</a></td><td><span class="score-badge high">8.8</span></td><td>2026-12-28</td><td class="desc-cell">python-arango-async is the official asynchronous Python driver for ArangoDB. From 0.0.1 until 1.2.4, StandardCollection._build_filter_conditions in arangoasync/collection.py inserts caller-controlled …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-161176" target="_blank" rel="noopener noreferrer">CVE-2026-161176</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Tapflow is a self-hosted platform for streaming iOS and Android simulators. Prior to 0.33.0, the relay's POST /api/v1/auth/login calls readJson() before checking credentials, and readJson() buffers th…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-161178" target="_blank" rel="noopener noreferrer">CVE-2026-161178</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-28</td><td class="desc-cell">Arkeep is a self-hosted backup management tool for multiple servers built on Restic and Rclone. Prior to 0.6.0, an authenticated user with the non-admin user role can execute arbitrary shell commands …</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-161180" target="_blank" rel="noopener noreferrer">CVE-2026-161180</a></td><td><span class="score-badge critical">9.9</span></td><td>2026-12-28</td><td class="desc-cell">Borg Backup Server is a GUI manager for multiple Borg endpoints. Prior to 2.94.1, an authenticated non-admin user with access to an agent and the agent-scoped manage_plans permission can execute opera…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-161183" target="_blank" rel="noopener noreferrer">CVE-2026-161183</a></td><td><span class="score-badge high">7.5</span></td><td>2026-12-28</td><td class="desc-cell">Tapflow is a self-hosted platform for streaming iOS and Android simulators. Prior to 0.27.1, relay upload handlers do not attach an error listener to each multipart file stream, so a request that ends…</td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-161184" target="_blank" rel="noopener noreferrer">CVE-2026-161184</a></td><td><span class="score-badge high">8.2</span></td><td>2026-12-28</td><td class="desc-cell">sshd in OpenSSH before 10.7 sometimes allows ticket substitution attacks by man-in-the-middle attackers between the server and its KDC. This occurs because of a missing krb5_kuserok and use of the wro…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">CISA KEV — 6 new entries (last 7 days)</div>
+    <div class="table-wrapper">
+      <table id="kev-table">
+        <thead>
+          <tr>
+            <th onclick="sortTable('kev-table',0)" data-col="0">CVE ID <span class="sort-icon">&#8597;</span></th>
+            <th onclick="sortTable('kev-table',1)" data-col="1">Vendor / Product <span class="sort-icon">&#8597;</span></th>
+            <th onclick="sortTable('kev-table',2)" data-col="2">Date Added <span class="sort-icon">&#8597;</span></th>
+            <th onclick="sortTable('kev-table',3)" data-col="3">Due Date <span class="sort-icon">&#8597;</span></th>
+            <th>Ransomware</th>
+          </tr>
+        </thead>
+        <tbody>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-156442" target="_blank" rel="noopener noreferrer">CVE-2026-156442</a></td><td>Quantum / CatDV</td><td>2026-12-23</td><td>2026-12-26</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-156441" target="_blank" rel="noopener noreferrer">CVE-2026-156441</a></td><td>Quantum / CatDV</td><td>2026-12-23</td><td>2026-12-26</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-125615" target="_blank" rel="noopener noreferrer">CVE-2026-125615</a></td><td>Six Apart / Movable Type</td><td>2026-12-23</td><td>2026-12-26</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-144980" target="_blank" rel="noopener noreferrer">CVE-2026-144980</a></td><td>Six Apart / Movable Type</td><td>2026-12-23</td><td>2026-12-26</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-138442" target="_blank" rel="noopener noreferrer">CVE-2026-138442</a></td><td>ServiceNow / ServiceNow AI Platform</td><td>2026-12-22</td><td>2026-12-25</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+<tr><td><a class="cve-link" href="https://nvd.nist.gov/vuln/detail/CVE-2026-145459" target="_blank" rel="noopener noreferrer">CVE-2026-145459</a></td><td>Apple / iOS and iPadOS</td><td>2026-12-22</td><td>2026-12-25</td><td><span class="badge ransomware-unknown">Unknown</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    Data sources: &nbsp;
+    <a href="https://nvd.nist.gov/" target="_blank" rel="noopener noreferrer">NVD (National Vulnerability Database)</a>
+    &nbsp;&bull;&nbsp;
+    <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">CISA Known Exploited Vulnerabilities Catalog</a>
+    <br><br>
+    Generated by Vulnerability Intelligence Pipeline &bull; 2026-12-28T18:34:38Z
+  </footer>
+</div>
+
+<script>
+const sortState = {};
+function sortTable(tableId, col) {
+  const table = document.getElementById(tableId);
+  const tbody = table.querySelector('tbody');
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  const key = tableId + ':' + col;
+  const asc = sortState[key] !== true;
+  sortState[key] = asc;
+
+  // Update sort icons
+  table.querySelectorAll('th').forEach((th, i) => {
+    th.classList.toggle('sorted', i === col);
+    const icon = th.querySelector('.sort-icon');
+    if (icon) icon.textContent = i === col ? (asc ? '↑' : '↓') : '⇅';
+  });
+
+  rows.sort((a, b) => {
+    const aText = (a.cells[col] ? a.cells[col].textContent : '').trim();
+    const bText = (b.cells[col] ? b.cells[col].textContent : '').trim();
+    const aNum = parseFloat(aText);
+    const bNum = parseFloat(bText);
+    if (!isNaN(aNum) && !isNaN(bNum)) return asc ? aNum - bNum : bNum - aNum;
+    return asc ? aText.localeCompare(bText) : bText.localeCompare(aText);
+  });
+
+  rows.forEach(r => tbody.appendChild(r));
+}
+</script>
+
+</body>
+</html>
